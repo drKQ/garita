@@ -1,5 +1,5 @@
 {
- "updated": "2026-10-28",
+ "updated": "2026-12-22",
  "thisMonth": 0,
  "saved": 0,
  "goals": [
@@ -13,8 +13,8 @@
     "es": "Alertas al instante"
    },
    "detail": {
-    "en": "Runs Garita's alert server, so your alerts arrive within minutes of CBP posting a new time.",
-    "es": "Mantiene el servidor de alertas de Garita, para que tus alertas lleguen pocos minutos después de que CBP publica un nuevo tiempo."
+    "en": "Would run Garita's alert server, so alerts arrive within minutes of CBP posting a new time. Until it is covered, your phone checks for you.",
+    "es": "Pagaría el servidor de alertas de Garita, para que tus alertas lleguen pocos minutos después de que CBP publica un nuevo tiempo. Mientras no esté cubierto, tu teléfono revisa por ti."
    }
   },
   {
