@@ -1,0 +1,23 @@
+{
+ "name": "Garita · How long is the line?",
+ "short_name": "Garita",
+ "lang": "en",
+ "description": "How long is the line at San Ysidro and Otay Mesa right now? Live CBP waits for Standard, Ready Lane, SENTRI and on foot, plus the next 12 hours. Free, no ads.",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#EDF0FA",
+ "theme_color": "#0B1022",
+ "icons": [
+  {
+   "src": "./img/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "./img/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "name": "Garita · ¿Cómo está la línea?",
+ "short_name": "Garita",
+ "lang": "es",
+ "description": "¿Cómo está la línea en la garita de San Ysidro y en Otay ahora? Tiempo de espera en vivo de CBP: carril general, Ready Lane, SENTRI y a pie, y las próximas 12 horas. Gratis y sin anuncios.",
+ "start_url": "./",
+ "scope": "../",
+ "display": "standalone",
+ "background_color": "#EDF0FA",
+ "theme_color": "#0B1022",
+ "icons": [
+  {
+   "src": "../img/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "../img/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

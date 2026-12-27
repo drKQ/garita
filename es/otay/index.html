@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://bwt.cbp.gov; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Garita de Otay: tiempo de espera en vivo de cada fila · Garita</title>
+<meta name="description" content="Cuánto se espera ahora en la garita de Otay: carril general, Ready Lane, SENTRI y a pie. También lo normal a cada hora y por dónde entrar a cada fila desde Tijuana.">
+<link rel="canonical" href="https://drkq.github.io/garita/es/otay/">
+<link rel="alternate" hreflang="en" href="https://drkq.github.io/garita/otay-mesa/"><link rel="alternate" hreflang="es" href="https://drkq.github.io/garita/es/otay/"><link rel="alternate" hreflang="x-default" href="https://drkq.github.io/garita/otay-mesa/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Garita"><meta property="og:url" content="https://drkq.github.io/garita/es/otay/"><meta property="og:locale" content="es_MX">
+<meta property="og:title" content="Garita de Otay: tiempo de espera en vivo de cada fila"><meta property="og:description" content="Cuánto se espera ahora en la garita de Otay: carril general, Ready Lane, SENTRI y a pie. También lo normal a cada hora y por dónde entrar a cada fila desde Tijuana.">
+<meta property="og:image" content="https://drkq.github.io/garita/img/share-otay-mesa-es.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta name="apple-itunes-app" content="app-id=6825254089">
+<meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#E3E9FA"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B1022">
+<link rel="icon" href="../../img/icon-96.png"><link rel="apple-touch-icon" href="../../img/icon-180.png"><link rel="manifest" href="../../es/manifest.webmanifest">
+<link rel="preconnect" href="https://bwt.cbp.gov" crossorigin><link rel="preload" href="../../usual.json?v=ec55589d" as="fetch" crossorigin>
+<link rel="stylesheet" href="../../garita.css?v=946deb46">
+<script type="module" src="../../garita.js?v=ddb5d22b"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"MobileApplication","name":"Garita","operatingSystem":"iOS","applicationCategory":"TravelApplication","url":"https://apps.apple.com/app/id6825254089","installUrl":"https://apps.apple.com/app/id6825254089","inLanguage":["en","es"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+</head>
+<body data-page="otay">
+<a class="skip" href="#waits">Ir a las esperas</a>
+<header class="masthead">
+  <a class="brand" href="../../es/"><img src="../../img/icon-96.png" width="34" height="34" alt=""><span>Garita</span></a>
+  <nav aria-label="Garita"><a href="../../es/">Todas las esperas</a><a href="../../es/san-ysidro/">San Ysidro</a><a href="../../es/otay/" aria-current="page">Otay</a></nav>
+  <a class="lang" href="../../otay-mesa/" lang="en" hreflang="en">English</a>
+  <a class="get" href="https://apps.apple.com/app/id6825254089">Baja la app</a>
+</header>
+<main id="waits">
+  <div class="hero">
+    <div><h1>Garita de Otay: tiempo de espera</h1><p class="lede">Todas las filas hacia San Diego, en vivo de CBP: cuánto se espera ahora, a qué hora suele haber menos y por dónde entrar.</p></div>
+    <fieldset class="picker"><legend>¿Cuál fila?</legend>
+      <label><input type="radio" name="line" value="vehicle.general" checked><span>General</span></label>
+      <label><input type="radio" name="line" value="vehicle.ready"><span>Ready Lane</span></label>
+      <label><input type="radio" name="line" value="vehicle.sentri"><span>SENTRI</span></label>
+      <label><input type="radio" name="line" value="pedestrian.general"><span>A pie</span></label>
+    </fieldset>
+  </div>
+  
+  <p class="state"><span id="status" role="status">Preguntando a CBP…</span></p>
+  <noscript><p class="warning">Los tiempos en vivo necesitan JavaScript. También están en la página de CBP: <a href="https://bwt.cbp.gov/">bwt.cbp.gov</a></p></noscript>
+  <div class="ports">
+    <article class="port wide" data-port="09250601" aria-labelledby="name-otay">
+      <div class="scene" data-sun="dusk">
+        <div class="pictures" aria-hidden="true"></div>
+        <header><h2 id="name-otay">Otay</h2><p>De Tijuana a San Diego</p></header>
+        <p class="live" hidden><i></i><span>En vivo</span></p>
+        <div class="figure">
+          <p class="top"><span class="which"></span><span class="chip" hidden></span></p>
+          <p class="number"><strong>···</strong></p>
+          <p class="source"></p>
+          <p class="extra"></p>
+        </div>
+      </div>
+      <div class="body">
+        <h3>Todas las filas</h3>
+        <ul class="lines">
+          <li><button type="button" aria-pressed="false" class="line quiet" data-line="vehicle.general">
+        <i class="dot" data-level="unknown"></i><span class="name">General</span><span class="wait">–</span><span class="note"></span></button></li>
+          <li><button type="button" aria-pressed="false" class="line quiet" data-line="vehicle.ready">
+        <i class="dot" data-level="unknown"></i><span class="name">Ready Lane</span><span class="wait">–</span><span class="note"></span></button></li>
+          <li><button type="button" aria-pressed="false" class="line quiet" data-line="vehicle.sentri">
+        <i class="dot" data-level="unknown"></i><span class="name">SENTRI</span><span class="wait">–</span><span class="note"></span></button></li>
+          <li><button type="button" aria-pressed="false" class="line quiet" data-line="pedestrian.general">
+        <i class="dot" data-level="unknown"></i><span class="name">A pie</span><span class="wait">–</span><span class="note"></span></button></li>
+          <li><button type="button" aria-pressed="false" class="line quiet" data-line="pedestrian.ready">
+        <i class="dot" data-level="unknown"></i><span class="name">A pie · Ready Lane</span><span class="wait">–</span><span class="note"></span></button></li>
+        </ul>
+        <section class="ahead" hidden>
+          <h3>Próximas 12 horas</h3>
+          <p class="readout"></p>
+          <div class="plot" role="group" aria-label="Próximas 12 horas"></div>
+          <p class="fine"><span class="how">Cálculo de Garita. Parte del dato de CBP de ahora y se acerca a lo normal de cada hora.</span> <span class="holiday" hidden></span></p>
+          <details class="table"><summary>Ver en tabla</summary>
+            <table><thead><tr><th scope="col">Hora</th><th scope="col">Espera</th><th scope="col">Normal</th></tr></thead><tbody></tbody></table></details>
+        </section>
+        <p class="actions"><button type="button" class="share"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M6 11H5v9h14v-9h-1"/></svg><span>Compartir</span></button></p>
+      </div>
+    </article>
+  </div>
+  <section class="week" id="week" data-port="09250601" aria-labelledby="week-title">
+    <h2 id="week-title">¿A qué hora hay menos línea?</h2>
+    <p class="today" hidden></p>
+    <div class="sheet"><h3 class="month"></h3>
+      <table><thead><tr><td></td><th scope="col" data-day="0">Lun</th><th scope="col" data-day="1">Mar</th><th scope="col" data-day="2">Mié</th><th scope="col" data-day="3">Jue</th><th scope="col" data-day="4">Vie</th><th scope="col" data-day="5">Sáb</th><th scope="col" data-day="6">Dom</th></tr></thead><tbody></tbody></table>
+      <p class="fine">Espera promedio de CBP en minutos, hora por hora. Entre más azul, más larga. El recuadro es la hora de ahora.</p></div>
+  </section>
+  <section class="lanes" aria-labelledby="lanes">
+    <h2 id="lanes">Quién puede usar cada fila y por dónde entrar</h2>
+    <div class="grid2">
+    <article class="lane" id="ot-general">
+      <h3>General</h3>
+      
+      <dl><dt>Quién</dt><dd>Para cualquiera con documentos para entrar. No tomes el carril de la extrema izquierda: es Ready Lane.</dd><dt>Horario</dt><dd>Abierta las 24 horas.</dd></dl>
+      <details><summary>Por dónde entrar</summary><ol><li>La fila se forma sobre el Blvd. Industrial, al oriente de la vialidad de la garita, y da vuelta a la derecha al Blvd. Garita de Otay en el semáforo.</li><li>Llega por el Blvd. Industrial hacia el poniente siguiendo los letreros de “Garita de Otay”, fórmate al final y da vuelta a la derecha en el semáforo.</li><li>No entres al carril de la extrema izquierda del Blvd. Garita de Otay: ese es el Ready Lane.</li><li>No te metas a media fila. Tijuana multa a quien lo hace.</li></ol><p class="fine">Revisado el 2 de diciembre de 2026.</p></details>
+    </article>
+    <article class="lane" id="ot-ready">
+      <h3>Ready Lane</h3>
+      
+      <dl><dt>Quién</dt><dd>Todos los de 16 años o más en el carro necesitan tarjeta con chip (RFID): tarjeta de pasaporte, tarjeta SENTRI o Global Entry, visa láser nueva, mica (green card) o licencia mejorada. La entrada está a la extrema izquierda al acercarte a la frontera.</dd><dt>Horario</dt><dd>Abierta las 24 horas.</dd></dl>
+      <details><summary>Por dónde entrar</summary><ol><li>Todos los de 16 años o más en el carro necesitan una tarjeta con chip (RFID).</li><li>Desde la Vía de la Juventud Oriente toma la salida “Línea Ready Lane”, sigue por Av. Alejandro von Humboldt y luego la fila del Ready Lane hacia el norte.</li><li>CBP: la entrada del Ready Lane está a la extrema izquierda al acercarte a la garita.</li></ol><p class="fine">Revisado el 2 de diciembre de 2026.</p></details>
+    </article>
+    <article class="lane" id="ot-sentri">
+      <h3>SENTRI</h3>
+      
+      <dl><dt>Quién</dt><dd>Solo SENTRI: todas las personas en el carro deben ser miembros de SENTRI o Global Entry, y el carro debe estar registrado. Sin SENTRI la multa es de 5,000 dólares la primera vez y de 10,000 dólares cada vez después, y te pueden quitar el carro.</dd><dt>Horario</dt><dd>De lunes a jueves de 4 a.m. a 10 p.m.; de viernes a domingo de 4 a.m. a medianoche.</dd></dl>
+      <details><summary>Por dónde entrar</summary><ol><li>La fila SENTRI se forma sobre el Blvd. de las Bellas Artes hacia el poniente, del lado más cercano a la frontera, y termina justo al oriente del puente del Blvd. Garita de Otay.</li><li>Si vienes del lado del aeropuerto, pasas la entrada a tu izquierda. Sigue, da vuelta en U en la Av. Lic. José López Portillo Oriente y regresa por el carril derecho.</li><li>Toma la desviación a la derecha hacia “Acceso a Línea SENTRI”, justo antes del puente.</li><li>Esta entrada abre de lunes a jueves de 4 a.m. a 10 p.m., y de viernes a domingo de 4 a.m. a medianoche. Si Garita muestra SENTRI cerrado, usa otro carril.</li></ol><p class="fine">Revisado el 2 de diciembre de 2026.</p></details>
+    </article>
+    <article class="lane" id="ot-medical">
+      <h3>Carril médico</h3>
+      
+      <dl><dt>Quién</dt><dd>Solo con pase Fast Lane emitido para este carro: placas y nombre deben coincidir, y vale 48 horas y un cruce. No vale en SENTRI. No se permiten remolques. Todos necesitan sus documentos para entrar.</dd><dt>Horario</dt><dd>Abierta las 24 horas. El Ayuntamiento de Tijuana indica 24 horas para pases médicos. Una guía dice de 8 a.m. a 9 p.m. en San Ysidro y de 8 a.m. a 8 p.m. en Otay.</dd></dl>
+      <details><summary>Por dónde entrar</summary><ol><li>Solo con un Fast Pass médico de una clínica u hotel participante. Nunca le compres un pase a un revendedor.</li><li>El pase sirve para un cruce dentro de 48 horas y no es válido en el carril SENTRI. No se permiten remolques en las casetas de Fast Lane.</li><li>Toma el acceso “Servicios Médicos” desde el Blvd. de las Bellas Artes, junto a la entrada SENTRI (el que está más al poniente).</li><li>El Ayuntamiento de Tijuana dice que aquí el Fast Pass médico se acepta las 24 horas; una guía de 2026 dice de 8 a.m. a 8 p.m. Los pases de estudiante y de trabajador tienen sus propios horarios, y el de estudiante es limitado.</li><li>Este carril llega a las casetas del carril general.</li></ol><p class="fine">Revisado el 2 de diciembre de 2026.</p></details>
+    </article>
+    <article class="lane" id="ot-ped-general">
+      <h3>A pie</h3>
+      
+      <dl><dt>Quién</dt><dd>Para cualquiera con documentos para entrar. Aquí no hay Ready Lane a pie. La fila de estudiantes es solo para quienes CBP aprobó en su programa CAP. Su horario varía; revísalo en la app CBP Link.</dd><dt>Horario</dt><dd>Abierta las 24 horas.</dd></dl>
+      <details><summary>Por dónde entrar</summary><ol><li>Ve a la entrada peatonal de la Garita de Otay, en la esquina de la Av. Josefina Rendón Parra y la Av. Sor Juana Inés de la Cruz, Nueva Tijuana.</li><li>En días pesados la fila se extiende hacia el oriente por la Av. Sor Juana. Fórmate al final y no le pagues a nadie para meterte adelante.</li><li>Sigue el andador marcado “Línea General a Estados Unidos” hacia el norte hasta el edificio de EE. UU.</li><li>Abierto las 24 horas. La fila de estudiantes es solo para estudiantes de SDSU, UC San Diego y Southwestern College aprobados en el programa piloto CAP de CBP; su horario varía, así que revísalo en la app CBP Link. Ten tu pasaporte o tarjeta en la mano y declara toda la comida y las plantas.</li></ol><p class="fine">Revisado el 2 de diciembre de 2026.</p></details>
+    </article>
+    <article class="lane" id="ot-ped-sentri">
+      <h3>A pie · SENTRI</h3>
+      <p class="warning">Sin confirmar en el lugar en 2026. Sigue los letreros.</p>
+      <dl><dt>Quién</dt><dd>Solo para miembros de SENTRI y Global Entry.</dd><dt>Horario</dt><dd>CBP no publica su horario.</dd></dl>
+      <details><summary>Por dónde entrar</summary><ol><li>Los peatones con SENTRI tienen su propio andador junto a la fila general en la entrada peatonal de Otay.</li><li>Solo pueden usarlo miembros de SENTRI y Global Entry. CBP no publica su tiempo de espera.</li><li>No pudimos confirmar este andador en 2026. Busca el letrero de SENTRI en la entrada y pregunta a un oficial si no lo ves.</li></ol><p class="fine">Revisado el 2 de diciembre de 2026.</p></details>
+    </article>
+    </div>
+  </section>
+  <p class="nearby"><a href="../../es/san-ysidro/" data-port="09250401"><span>Revisa también San Ysidro</span><b></b><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a></p>
+  <section class="app" id="app" aria-labelledby="app-title">
+    <div><h2 id="app-title">¿Cruzas seguido? Baja la app para iPhone</h2>
+      <ul><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20.5h4"/></svg><span>Una alerta cuando baje tu fila</span></li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 6 5-2 6 2 5-2v14l-5 2-6-2-5 2zM9 4v14m6-12v14"/></svg><span>Un mapa con cada fila y por dónde entrar</span></li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v13H4zM4 10h16M8 3.5V7m8-3.5V7M8 14.5h3"/></svg><span>Citas de SENTRI disponibles</span></li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h6v6H5zM14 5h5v6h-5zM5 14h6v5H5zM14 14h5v5h-5z"/></svg><span>Tu garita en la pantalla de inicio y en la bloqueada</span></li></ul>
+      <p><a class="button" href="https://apps.apple.com/app/id6825254089">Descargar Garita en la App Store</a></p><p class="fine">Gratis y sin anuncios. Para iPhone con iOS 26.</p></div>
+    <img src="../../img/icon-512.png" width="184" height="184" alt="" loading="lazy">
+  </section>
+  <section class="facts">
+    <div><h2>De dónde salen los tiempos</h2><p>Tu navegador lee cada dato directo de la Oficina de Aduanas y Protección Fronteriza de EE. UU. (CBP), que publica uno nuevo más o menos cada hora. Garita te dice qué tan viejo es cada dato y a las 3 horas deja de mostrarlo. Entonces ves la espera normal, marcada como no en vivo.</p><p>Garita no está afiliada a CBP. La espera puede cambiar mientras manejas: sal con tiempo de sobra.</p></div>
+    <div><h2>Tu privacidad aquí</h2><p>Sin cookies, sin anuncios y sin rastreadores. Tu navegador recuerda los últimos tiempos y la fila que elegiste, y no le manda nada a Garita. CBP y GitHub, que aloja esta página, pueden ver tu dirección IP, como en cualquier sitio.</p><p><a href="../../privacy.html#es">Política de privacidad</a></p></div>
+    <div id="support"><h2>Ayuda con la app</h2><p>¿Dudas, una entrada equivocada o un error? Escribe a <a href="mailto:briankq@icloud.com">briankq@icloud.com</a> y dinos la garita y la fila.</p><p>¿No te llegan las alertas? En Configuración del iPhone, abre Garita y activa Notificaciones y Actualización en segundo plano. Tu teléfono revisa las alertas por su cuenta, así que pueden llegar unos minutos después de que CBP publique un nuevo tiempo.</p><p>Las propinas en la app son opcionales, de una sola vez y las maneja Apple. No desbloquean nada.</p></div>
+  </section>
+</main>
+<script type="application/json" id="page">{"lang":"es","locale":"es-MX","root":"../../","usual":"usual.json?v=ec55589d","pair":["09250401","09250601"],"places":{"09250407":{"id":"09250407","port":"250407","zone":"America/Los_Angeles","hours":"6 am-2 pm"},"09250401":{"id":"09250401","port":"250401","zone":"America/Los_Angeles","hours":"24 hrs/day","name":"San Ysidro","art":"sy","latitude":32.54297,"longitude":-117.02999,"usual":true,"link":"../../es/san-ysidro/","lines":[{"key":"vehicle.general","hours":[{"days":"daily","open":"00:00","close":"24:00"}]},{"key":"vehicle.ready","hours":[{"days":"daily","open":"00:00","close":"24:00"}]},{"key":"vehicle.sentri","hours":[{"days":"daily","open":"00:00","close":"24:00"}]},{"key":"pedestrian.general","hours":[{"days":"daily","open":"00:00","close":"24:00"}]},{"key":"pedestrian.ready","hours":[{"days":"daily","open":"00:00","close":"24:00"}]},{"key":"pedestrian.general","port":"09250407","hours":null},{"key":"pedestrian.ready","port":"09250407","hours":null}]},"09250601":{"id":"09250601","port":"250601","zone":"America/Los_Angeles","hours":"24 hrs/day","name":"Otay","art":"otay","latitude":32.55051,"longitude":-116.93844,"usual":true,"link":"../../es/otay/","lines":[{"key":"vehicle.general","hours":[{"days":"daily","open":"00:00","close":"24:00"}]},{"key":"vehicle.ready","hours":[{"days":"daily","open":"00:00","close":"24:00"}]},{"key":"vehicle.sentri","hours":[{"days":["mon","tue","wed","thu"],"open":"04:00","close":"22:00"},{"days":["fri","sat","sun"],"open":"04:00","close":"24:00"}]},{"key":"pedestrian.general","hours":[{"days":"daily","open":"00:00","close":"24:00"}]},{"key":"pedestrian.ready","hours":null}]}},"words":{"min":"min","hr":"h","none":"Sin espera","to":"entre {a} y {b}","upTo":"hasta {b}","ago":"hace {x}","now":"Ahora","justNow":"ahora mismo","best":"Mejor","live":"En vivo","late":"Atrasado","closed":"Cerrada","opens":"abre a {time}","opensDay":"abre el {day} a {time}","usual":"Normal, no en vivo","noNumber":"CBP no tiene el dato","noNumberShort":"Sin dato","from":"Dato de CBP de {time}","fromAge":"Dato de CBP de {time}, {ago}","lateFrom":"CBP va atrasado. Dato de {time}, {ago}","usualFrom":"Promedio de CBP, {day} a {hour}","saysClosed":"CBP dice que está cerrada ahora","booths":"{n} casetas abiertas","booth":"1 caseta abierta","boothsShort":"{n} casetas","over":"{x} más de lo normal","under":"{x} menos de lo normal","about":"Lo normal","levels":{"light":"Espera corta","moderate":"Espera moderada","heavy":"Espera larga","severe":"Espera muy larga"},"lines":{"vehicle.general":"General","vehicle.ready":"Ready Lane","vehicle.sentri":"SENTRI","pedestrian.general":"A pie","pedestrian.ready":"A pie · Ready Lane"},"checking":"Preguntando a CBP…","checked":"Revisado con CBP a {time}","silent":"CBP no responde. Estos son sus últimos tiempos.","silentUsual":"CBP no responde. Estas son las esperas normales, no en vivo.","offline":"No tienes internet. Estos son los últimos tiempos.","shorter":"{line}: ahora esperas {x} menos en {place}.","even":"{line}: ahora están casi iguales.","bestAt":"La más corta: cerca de {time}, aprox. {x}","bestNow":"Ahora es cuando menos se espera en las próximas 12 horas","bestNone":"Cerrada las próximas 12 horas","bestZero":"La más corta: cerca de {time}, casi sin espera","hour":"{bare}: aprox. {x}","hourRange":"probable: {range}","hourNow":"Ahora: {x}","hourUsual":"normal: {x}","hourClosed":"{bare}: cerrada","hourUnsure":"{bare}: puede estar cerrada","hourZero":"{bare}: casi sin espera","ahead":"Cálculo de Garita. Parte del dato de CBP de ahora y se acerca a lo normal de cada hora.","aheadUsual":"CBP no tiene un dato de esta fila ahora, así que esto es lo normal a cada hora.","aheadClosed":"Esta fila está cerrada ahora. En las horas en que abre, esto es lo normal.","holiday":"Toma en cuenta las horas de CBP cerca de {holiday} de {year}.","holidays":{"newYears":"Año Nuevo","mlk":"el Día de Martin Luther King Jr.","presidents":"el Día de los Presidentes","memorial":"Memorial Day","independence":"el 4 de julio","labor":"Labor Day","columbus":"Columbus Day","veterans":"Veterans Day","thanksgiving":"Acción de Gracias","christmas":"Navidad"},"weekShort":"{line}, {day}: la espera más corta suele ser a {a} ({x}) y la más larga, a {b} ({y}).","weekDay":"De día, la más corta es a {a} ({x}).","weekMonth":"Una semana normal de {month}","shut":"cerrada","unsure":"puede estar cerrada","shareText":"{place} ahora, dato de CBP de {time}: {lines}.","copied":"Copiado"}}</script>
+</body>
+</html>
