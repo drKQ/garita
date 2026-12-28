@@ -9,8 +9,8 @@ const FRESH_FOR_MS = 90 * 60 * 1000;
 /** Interview slots starting within the hour are gone before anyone could book them and get there. */
 const REACHABLE_AFTER_MS = 3600 * 1000;
 
-/** CBP posts the coming hour's reading up to about an hour early (same as LaneReading.earlyStampAllowance in the app). */
-const EARLY_STAMP_MS = 75 * 60 * 1000;
+/** CBP posts the coming hour's reading up to 102 minutes early (same as LaneReading.earlyStampAllowance in the app). */
+const EARLY_STAMP_MS = 110 * 60 * 1000;
 
 /** Offset (ms) of a time zone from UTC at a given instant. */
 function tzOffset(date, timeZone) {
@@ -57,21 +57,27 @@ function clockIn(updateText) {
  * reading was first seen (`firstSeen` in ms, see sources.mjs; without it, now): a port that stops updating gets older
  * instead of looking new again a day later. A stamp a little ahead of that (up to EARLY_STAMP_MS) is the coming hour's
  * reading posted early: stamped 5:00 and first seen at 4:36, it is 5:00's reading and as old as 4:36.
- * (LaneReading.dates in the app.)
+ * One that is hours ahead was yesterday's, except where CBP prints the end of the hours a number is for (`postsAhead`, only Cross
+ * Border Express): there it counts from CBP's last copy that says it (`said`, ms). (LaneReading.dates in the app.)
  */
-function readingDates(updateText, timeZone, now = new Date(), firstSeen = null) {
+function readingDates(updateText, timeZone, now = new Date(), firstSeen = null, said = null, postsAhead = false) {
   const clock = clockIn(updateText);
   if (!clock) return null;
-  const anchor = new Date(firstSeen == null ? now.getTime() : Math.min(firstSeen, now.getTime()));
-  const { year, month, day } = localDay(anchor, timeZone);
-  const dayPlus = (days) => zonedDate(year, month, day + days, clock.hour, clock.minute, timeZone);
-  const postedEarly = (stamp) => stamp > anchor && stamp.getTime() - anchor.getTime() <= EARLY_STAMP_MS;
-  const today = dayPlus(0);
-  if (postedEarly(today)) return { age: anchor, stamp: today };
-  if (today > anchor) return { age: dayPlus(-1), stamp: dayPlus(-1) };
-  // "At Midnight" first seen at 11:31 pm is the same early post, across the day line.
-  if (postedEarly(dayPlus(1))) return { age: anchor, stamp: dayPlus(1) };
-  return { age: today, stamp: today };
+  const anchor = Math.min(firstSeen ?? now.getTime(), now.getTime());
+  const from = Math.min(said ?? anchor, anchor); // the copy it was first seen in
+  const { year, month, day } = localDay(new Date(from), timeZone);
+  const dayPlus = (days) => zonedDate(year, month, day + days, clock.hour, clock.minute, timeZone).getTime();
+  let stamp = dayPlus(0);
+  if (dayPlus(1) - from <= EARLY_STAMP_MS) {
+    stamp = dayPlus(1); // "At Midnight" first seen at 11:31 pm: the coming hour's, across the day line.
+  } else if (stamp - from > EARLY_STAMP_MS) {
+    if (postsAhead && said != null && stamp - from <= 12 * 3600 * 1000) {
+      const last = new Date(Math.min(said, stamp, now.getTime()));
+      return { age: last, stamp: last };
+    }
+    stamp = dayPlus(-1);
+  }
+  return { age: new Date(Math.min(anchor, stamp)), stamp: new Date(stamp) };
 }
 
 /** An hour in CBP's opening hours: "6 am", "10 pm", "Noon", "Midnight". */
@@ -177,6 +183,16 @@ const number = (text) => {
   return Number.isFinite(value) && value >= 0 && value <= 600 ? value : null;
 };
 
+/** Straight lines between the points of a table, flat beyond both ends (BestEstimate.along). */
+function along(table, x) {
+  if (x <= table[0][0]) return table[0][1];
+  for (let i = 1; i < table.length; i++) {
+    const [[x0, y0], [x1, y1]] = [table[i - 1], table[i]];
+    if (x <= x1) return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
+  }
+  return table.at(-1)[1];
+}
+
 /** The clock on the wall at the crossing. `weekday` is CBP's: Monday 0 to Sunday 6. */
 function wallClock(time, zone) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
@@ -211,39 +227,50 @@ function snapshot(port, zone, now) {
 
 const pending = (line) => /pending/i.test(line.status);
 const shut = (line) => /closed/i.test(line.status);
+const offered = (line) => line.status.toUpperCase() !== 'N/A';
+/** When CBP last said that a line is not closed; null from a reading that says nothing about it (LaneReading.openAsOf). */
+const openAsOf = (line) => (shut(line) ? line.until : offered(line) && (line.minutes != null || !pending(line)) ? line.said ?? line.seen : null) ?? null;
 const same = (a, b) => a.minutes === b.minutes && a.booths === b.booths && a.status === b.status && a.stamp === b.stamp;
+
+/** Whether an earlier look still stands where CBP now has nothing but "Update Pending": a number, by its own age; "Lanes Closed",
+ *  for as long as that counts; and that the port has no such lane, for as long as the look itself (LaneReading.standsWhilePending). */
+function stands(old, held, now) {
+  if (!offered(old)) return now - held < CARRY_LIMIT;
+  if (shut(old)) return now - Math.max(old.seen, old.said ?? 0) <= STALE_AFTER;
+  return old.minutes != null && !pending(old) && now - old.seen < CARRY_LIMIT;
+}
 
 /**
  * A fresh look at a port with the page's memory of it (LiveSnapshot.carryingForward). CBP answers from several servers, each
  * with its own copy: an older copy never replaces a newer one. A reading keeps the moment it was first seen, so a feed that
- * stops gets older instead of looking new on every visit, and "Update Pending" keeps the number it had. "Lanes Closed" comes
- * without a time and CBP repeats it in every copy until it ends, so it also keeps when CBP last wrote it (LaneReading.stillSaid).
+ * stops gets older instead of looking new on every visit, and "Update Pending" keeps what was there. "Lanes Closed" comes
+ * without a time and CBP repeats it in every copy until it ends, so a line also keeps when CBP last wrote it (`said`,
+ * LaneReading.stillSaid), and a closed one when CBP last said something else (`until`, LaneReading.openBefore).
  */
 function remember(fresh, kept, now) {
   if (!kept || now - kept.fetched > CARRY_LIMIT || now < kept.fetched - MINUTE) kept = null;
   if (kept?.written && fresh.written && fresh.written < kept.written) return { ...kept, fetched: now };
   const lines = {};
   for (const [key, line] of Object.entries(fresh.lines)) {
-    const old = kept?.lines[key];
-    if (old && same(old, line)) lines[key] = { ...line, seen: old.seen };
-    else if (old && pending(line) && line.minutes == null && old.minutes != null && !pending(old) && !shut(old) && now - old.seen < CARRY_LIMIT) lines[key] = old;
+    const old = kept?.lines[key], said = fresh.written ? Math.min(now, fresh.written) : undefined;
+    if (old && same(old, line)) lines[key] = { ...line, seen: old.seen, said, until: old.until };
+    else if (old && pending(line) && line.minutes == null && stands(old, kept.fetched, now)) lines[key] = old;
     // Seen for the first time, though this copy of it may already be old: CBP wrote it then.
-    else lines[key] = { ...line, seen: Math.min(now, fresh.written ?? now) };
-    if (shut(line) && fresh.written) lines[key] = { ...lines[key], said: Math.min(now, fresh.written) };
+    else lines[key] = { ...line, seen: said ?? now, said, until: shut(line) && old ? openAsOf(old) : undefined };
   }
   return { ...fresh, lines };
 }
 
 /** A line's reading with its two dates: `stamp`, the time CBP prints, and `age`, how long ago that was known. Without a time
- *  ("Lanes Closed" has none) its age counts from CBP's last copy that says so, and `since` is when it was first seen. */
-function reading(line, zone, now) {
+ *  ("Lanes Closed" has none) its age counts from CBP's last copy that says so, and `until` is when CBP last said something else. */
+function reading(line, zone, now, postsAhead = false) {
   if (!line) return null;
-  const dates = readingDates(line.stamp, zone, new Date(now), line.seen);
+  const dates = readingDates(line.stamp, zone, new Date(now), line.seen, line.said, postsAhead);
   if (shut(line)) {
     const since = dates ? dates.age.getTime() : line.seen ?? line.said ?? now;
-    return { minutes: null, booths: line.booths, shut: true, offered: true, stamp: null, age: now - Math.max(since, line.said ?? since), since };
+    return { minutes: null, booths: line.booths, shut: true, offered: true, stamp: null, age: now - Math.max(since, line.said ?? since), until: line.until ?? null };
   }
-  return { minutes: line.minutes, booths: line.booths, shut: shut(line), offered: line.status.toUpperCase() !== 'N/A',
+  return { minutes: line.minutes, booths: line.booths, shut: false, offered: offered(line),
     stamp: dates ? dates.stamp.getTime() : null, age: now - (dates ? dates.age.getTime() : line.seen ?? now) };
 }
 
@@ -270,16 +297,22 @@ function reopens(hours, zone, now) {
   return null;
 }
 
+/** The moment to ask the hours about: did they say the same when CBP said this (FeedSignal.saidDuring)? A closure that may have
+ *  begun in the night, still repeated after the opening, is the night's until CBP has said it for 90 minutes; also on a first
+ *  visit. A number posted for the closing hour is the last of the open line. */
+const saidDuring = (read, now) => (read.shut ? Math.max(read.until ?? 0, now - read.age - LATE_AFTER) : now - read.age - MINUTE);
+/** "Lanes Closed" from before the crossing opened is the night's and says nothing about the day (NumbersHours.line). */
+const ofToday = (read, place, now) => (read?.shut && !isOpen(place.hours, place.zone, new Date(saidDuring(read, now))) ? null : read);
+
 /**
  * Whether a line is open at `time`: true, false, or null when nobody can say (LaneAssessor.hoursState). CBP's "Lanes Closed"
- * counts for 3 hours after it last said so and its open booths for 90 minutes, but not against the hours when they changed since CBP looked: a
- * 3:50 AM "Lanes Closed" says nothing about 4:10 AM, and a number posted for 10:00 PM says nothing about 10:10 PM.
+ * counts for 3 hours after it last said so and its open booths for 90 minutes, but not against the hours when they changed since
+ * CBP looked: a 3:50 AM "Lanes Closed" says nothing about 4:10 AM, and "At 10:00 pm" nothing about 10:10 PM.
  */
 function isLineOpen({ hours, read, zone, time, now }) {
   const byHours = openByHours(hours, wallClock(time, zone));
   if (read) {
-    // A closure from the night, still repeated after the opening, is the night's until CBP has said it for 90 minutes.
-    const seen = now - read.age, then = openByHours(hours, wallClock(read.shut ? Math.max(read.since ?? seen, seen - LATE_AFTER) : seen, zone));
+    const seen = now - read.age, then = openByHours(hours, wallClock(saidDuring(read, now), zone));
     if (read.shut && time - seen <= STALE_AFTER && !(byHours === true && then === false)) return false;
     if (!read.shut && read.booths > 0 && time - seen <= LATE_AFTER && !(byHours === false && then === true)) return true;
   }
@@ -314,14 +347,58 @@ function smoothedDay(values) {
   });
 }
 
-/** CBP's averages and its last holidays (Shared/Resources/cbp-history.json). */
+/** CBP's averages and its last holidays (Shared/Resources/cbp-history.json), with what was usual in the latest weeks when the page was
+ *  made (Shared/Resources/recent-weeks.json). */
 class Averages {
   constructor(file) { this.file = file; }
 
-  /** CBP's average for that month, weekday and hour, or null. `port` is the app's id ("09250401"). */
-  typical(port, line, { month, weekday, hour }) {
+  /** What was usual lately at each hour of the week `at` falls in (RecentWeeks.swift, with the same sums), or null: from 90 days after the
+   *  last day learned, when CBP's average does as well, and for a whole month (`at` without a year). */
+  lately(port, line, { year, month, day }) {
+    const week = this.file.weeks?.[port]?.[line], last = Date.parse(this.file.through);
+    if (!week || year == null || !(utcDay(year, [month, day]) * DAY < last + 91 * DAY)) return null;
+    this.steady ??= {};
+    const hours = this.steady[`${port} ${line}`] ??= (() => {
+      const real = week.map((tenths) => (tenths < 0 ? null : tenths < 10 ? 0 : tenths / 10));
+      return real.map((here, slot) => {
+        if (!here) return here;
+        const [before, after] = [167, 1].map((step) => real[(slot + step) % 168] || here);
+        return (before + 2 * here + after) / 4;
+      });
+    })();
+    // How much busier CBP's averages have this month than the twelve weeks these numbers come from.
+    // A month under a tenth of the busiest says nothing about the season: the lane hadn't opened yet, or was shut nearly all of it.
+    const levels = this.file.years[port][line].map((level, _, year) => (10 * level >= Math.max(...year) ? level : 0));
+    let sum = 0, total = 0;
+    for (let k = 0; k < 12; k++) {
+      const level = levels[new Date(last - k * 7 * DAY).getUTCMonth()];
+      if (level > 0) { sum += 0.8 ** k * level; total += 0.8 ** k; }
+    }
+    const season = levels[month - 1] > 0 && sum > 0 ? Math.min(Math.max((levels[month - 1] / (sum / total)) ** 0.75, 0.5), 2) : 1;
+    return (slot) => (hours[slot] == null ? null : hours[slot] * season);
+  }
+
+  /** One hour of the usual week around `at`, the way the card counts it: { value } in whole minutes, { shut } or { unsure }. `hours`: the line's posted hours. */
+  hourOfWeek(port, line, at, hours) {
+    const value = this.typical(port, line, at), byHours = openByHours(hours, { ...at, minute: 30 });
+    if (value == null || byHours === false) return { shut: true };
+    if (value === 0 && byHours !== true && this.zeroLooksShut(port, line, at)) return { shut: true };
+    if (value === 0 && byHours !== true && this.ambiguousZero(port, line, at)) return { unsure: true };
+    return { value: Math.round(value) };
+  }
+
+  /** The usual wait at a moment, from the latest weeks; for a month (`at` without a year) and where those say nothing, CBP's average for
+   *  that month, weekday and hour. Or null. `port` is the app's id ("09250401"). */
+  typical(port, line, at) {
+    const { month, weekday, hour } = at, lately = this.lately(port, line, at)?.(weekday * 24 + hour);
+    if (lately != null) return lately;
     const value = this.file.months[port]?.[month - 1]?.[(weekday * 24 + hour) * LINES.length + LINES.indexOf(line)];
     return value == null || value < 0 ? null : value;
+  }
+
+  /** Whether CBP has ever logged a wait above zero for this line (HistoricalProfile.hasAnyData). */
+  hasAnyData(port, line) {
+    return this.file.weeks?.[port]?.[line] != null || (this.file.months[port] ?? []).some((month) => month.some((value, slot) => value > 0 && slot % LINES.length === LINES.indexOf(line)));
   }
 
   /** What CBP recorded at this hour in the week around the same holiday last time; the larger where two weeks overlap. */
@@ -343,13 +420,13 @@ class Averages {
   }
 
   /** An average of 0 beside an hour of 10 minutes or more: the lane was shut, not empty (HistoricalProfile.zeroLooksShut). */
-  zeroLooksShut(port, line, { month, weekday, hour }) {
-    if (this.typical(port, line, { month, weekday, hour }) !== 0) return false;
+  zeroLooksShut(port, line, at) {
+    if (this.typical(port, line, at) !== 0) return false;
     for (const step of [-1, 1]) {
-      let slot = weekday * 24 + hour;
+      let slot = at.weekday * 24 + at.hour;
       for (let tries = 0; tries < 24; tries++) {
         slot = (slot + step + 168) % 168;
-        const value = this.typical(port, line, { month, weekday: Math.floor(slot / 24), hour: slot % 24 });
+        const value = this.typical(port, line, { ...at, weekday: Math.floor(slot / 24), hour: slot % 24 });
         if (value == null) break;
         if (value === 0) continue;
         if (value >= 10) return true;
@@ -359,32 +436,76 @@ class Averages {
     return false;
   }
 
-  /** Exactly 0 where the same line reaches 20 minutes that day: no line, or a closed one. Nobody can say. */
-  ambiguousZero(port, line, { month, weekday, hour }) {
-    if (this.typical(port, line, { month, weekday, hour }) !== 0) return false;
-    return Array.from({ length: 24 }, (_, h) => this.typical(port, line, { month, weekday, hour: h }) ?? 0).some((v) => v >= 20);
+  /** Exactly 0 where the same line reaches 20 minutes that day, or never has anything else: no line, or a closed one. Nobody can say. */
+  ambiguousZero(port, line, at) {
+    if (this.typical(port, line, at) !== 0) return false;
+    return Array.from({ length: 24 }, (_, hour) => this.typical(port, line, { ...at, hour }) ?? 0).some((v) => v >= 20) || !this.hasAnyData(port, line);
   }
+
+  /** A 0 nobody can vouch for (HistoricalProfile.zeroMayBeShut). */
+  zeroMayBeShut(port, line, slot) { return this.zeroLooksShut(port, line, slot) || this.ambiguousZero(port, line, slot); }
 }
 
 // MARK: What to show
 
+/** San Ysidro and Otay Mesa lean on each other: only they were measured. */
+const BESIDE = { '09250401': '09250601', '09250601': '09250401' };
+/** How much of the other crossing's gap shows up here once our own reading says nothing any more. SENTRI hardly follows it. */
+const SHARE = {
+  '09250401': { 'vehicle.general': 0.5, 'vehicle.ready': 0.45, 'pedestrian.general': 0.3 },
+  '09250601': { 'vehicle.general': 0.55, 'vehicle.ready': 0.6, 'pedestrian.general': 0.25 },
+};
+/** By the hours since our own last reading: what is left of its gap, how much the other crossing's counts, and how far the estimate
+ *  missed at most, 8 times in 10. */
+const OWN = [[0, 1], [1, 0.83], [3, 0.57], [6, 0.3], [12, 0.1], [24, 0]], OTHER = [[0, 0], [1, 0.2], [3, 0.55], [6, 0.8], [12, 1]];
+const MISSED = { vehicle: [[1, 16], [2, 24], [3, 30], [6, 36], [12, 38]], pedestrian: [[1, 12], [2, 16], [3, 19], [6, 21]] };
+
+/**
+ * The best estimate while CBP is silent (BestEstimate.swift, with its numbers): the usual wait, moved by CBP's last number here, the
+ * less the older it is, and by how far the other crossing is from its own usual now (`next` = its { place, live }). Null for a line
+ * that was not measured, and where neither adds anything.
+ */
+function estimate({ place, line, live, averages, now, next }) {
+  const share = SHARE[place.id]?.[line], usual = averages?.typical(place.id, line, wallClock(now, place.zone));
+  if (share == null || !(usual > 0)) return null;
+  const gap = (from, look, limit) => {
+    const read = reading(look?.lines[line], from.zone, now, from.postsAhead);
+    if (!read || read.shut || read.minutes == null || read.stamp == null || read.age >= limit) return null;
+    const then = averages.typical(from.id, line, wallClock(read.stamp, from.zone));
+    return then > 0 ? { stamp: read.stamp, minutes: read.minutes - then } : null;
+  };
+  const own = gap(place, live, 24 * HOUR), other = next ? gap(next.place, next.live, LATE_AFTER) : null;
+  const age = own ? Math.max(0, now - own.stamp) / HOUR : 24, left = along(OWN, age), pull = share * along(OTHER, age);
+  if (!(own && left > 0) && !(other && pull >= 0.1)) return null;
+  const value = Math.max(0, usual + (own ? left * own.minutes : 0) + (other ? pull * other.minutes : 0));
+  const half = along(MISSED[line.startsWith('pedestrian') ? 'pedestrian' : 'vehicle'], other ? age : Math.max(age * 2, 3));
+  return { minutes: Math.round(value / 5) * 5, low: Math.max(0, Math.floor((value - half) / 5) * 5), high: Math.ceil((value + half) / 5) * 5 };
+}
+
 /**
  * The first of these that is true (FigureResolver): the line isn't there; it is closed; CBP's number, under 3 hours old;
- * what is usual at this hour; nothing. `place` = { id, zone, hours: CBP's text }, `hours` = the line's own.
+ * the best estimate, for the pair (`next`: the other one); what is usual at this hour; nothing. `place` = { id, zone, hours: CBP's
+ * text, missing: lines it doesn't have }, `hours` = the line's own.
  */
-function display({ place, line, hours, live, averages, now }) {
-  const clock = wallClock(now, place.zone), read = reading(live?.lines[line], place.zone, now);
+function display({ place, line, hours, live, averages, now, next }) {
+  const clock = wallClock(now, place.zone), read = reading(live?.lines[line], place.zone, now, place.postsAhead);
   if (read && !read.offered) return { kind: 'absent' };
+  // Where CBP says nothing the crossing's own list decides, until CBP has averages for a lane opened since (Lane.orStandard). Right
+  // after midnight, when CBP lists every lane as "Update Pending", Otay's page had "0 min" for a Ready Lane on foot.
+  const said = live?.lines[line], silent = !said || (pending(said) && said.minutes == null);
+  if (silent && place.missing?.includes(line) && !averages?.hasAnyData(place.id, line)) return { kind: 'absent' };
   if (!isOpen(place.hours, place.zone, new Date(now))) return { kind: 'closed', reopens: placeOpens(place, now) };
-  if (isLineOpen({ hours, read, zone: place.zone, time: now, now }) === false) {
-    return { kind: 'closed', reopens: reopens(hours, place.zone, now) };
-  }
+  const open = isLineOpen({ hours, read: ofToday(read, place, now), zone: place.zone, time: now, now });
+  if (open === false) return { kind: 'closed', reopens: reopens(hours, place.zone, now) };
   if (hasNumber(read)) {
     return { kind: 'live', minutes: read.minutes, stamp: read.stamp, age: read.age, late: read.age >= LATE_AFTER, booths: read.booths };
   }
   const usual = averages?.typical(place.id, line, clock);
-  if (usual != null && (usual > 0 || !averages.ambiguousZero(place.id, line, clock))) {
-    return { kind: 'usual', minutes: usual, stamp: read?.stamp ?? null };
+  // On an open line a 0 is a real "no wait"; otherwise it may only be a closed one.
+  if (usual != null && (usual > 0 || open === true || !averages.zeroMayBeShut(place.id, line, clock))) {
+    const better = next && estimate({ place, line, live, averages, now, next });
+    if (better) return { kind: 'best', ...better, stamp: read?.stamp ?? null, last: read?.minutes ?? null };
+    return { kind: 'usual', minutes: Math.round(usual), stamp: read?.stamp ?? null }; // The latest weeks have decimals.
   }
   return { kind: 'none' };
 }
@@ -404,74 +525,75 @@ function level(minutes) {
   return minutes < 20 ? 'light' : minutes < 45 ? 'moderate' : minutes < 90 ? 'heavy' : 'severe';
 }
 
+/** Which of two live numbers is worth choosing by (the app's LinePair): under ten minutes they are about the same. With one an hour
+ *  behind the other it takes 15: below that the tip sent people to the longer line 1 time in 5 on 70 recorded days. */
+function between(a, b) {
+  const gap = Math.abs(a.minutes - b.minutes), sure = Math.abs(a.stamp - b.stamp) < 30 * MINUTE;
+  if (gap < 10) return { verdict: 'same' };
+  if (gap < (sure ? 10 : 15)) return { verdict: 'close' };
+  return { verdict: 'shorter', first: a.minutes < b.minutes, by: sure ? gap : Math.floor((gap + 2) / 5) * 5, sure };
+}
+
 // MARK: The hours ahead
 
-/** How far the forecasts missed, 9 times in 10, by hours ahead (Shared/Resources/forecast-error.json). The weeks of New Year's,
- *  Thanksgiving and Christmas are much harder to foretell: there the same ranges held only 7 times in 10, so they are wider. */
+/** How far the forecasts missed, 9 times in 10, by hours ahead (Shared/Resources/forecast-error.json, measured on all of 2026). */
 const MISS = {
-  vehicle: [[1, 20], [3, 30], [6, 40], [12, 40]], sentri: [[1, 8], [3, 10], [6, 11], [12, 11]], pedestrian: [[1, 13], [3, 19], [6, 20], [12, 21]],
+  vehicle: [[1, 23], [3, 42], [6, 53], [12, 57], [24, 59]], sentri: [[1, 9], [3, 12], [6, 12], [12, 12]], pedestrian: [[1, 16], [3, 25], [6, 26], [12, 27], [24, 29]],
 };
-const MISS_BIG = {
-  vehicle: [[1, 25], [3, 45], [6, 60], [12, 75]], sentri: [[1, 15], [3, 15], [6, 15], [12, 15]], pedestrian: [[1, 22], [3, 35], [6, 45], [12, 45]],
-};
-/** Within three days of New Year's, Thanksgiving or Christmas. */
-function inBigWeek({ year, month, day }) {
-  const today = utcDay(year, [month, day]);
-  return ['newYears', 'thanksgiving', 'christmas'].some((name) => [year - 1, year, year + 1].some((y) => Math.abs(today - utcDay(y, HOLIDAYS[name](y))) <= 3));
-}
-function halfWidth(line, value, ahead, big = false) {
-  const row = (big ? MISS_BIG : MISS)[line.startsWith('pedestrian') ? 'pedestrian' : line.endsWith('sentri') ? 'sentri' : 'vehicle'];
-  let width = row.at(-1)[1];
-  if (ahead <= row[0][0]) width = row[0][1];
-  else for (let i = 1; i < row.length; i++) {
-    const [[h0, p0], [h1, p1]] = [row[i - 1], row[i]];
-    if (ahead <= h1) { width = p0 + ((p1 - p0) * (ahead - h0)) / (h1 - h0); break; }
-  }
-  return Math.min(width, Math.max(10, value));
+function halfWidth(line, value, ahead) {
+  return Math.min(along(MISS[line.startsWith('pedestrian') ? 'pedestrian' : line.endsWith('sentri') ? 'sentri' : 'vehicle'], ahead), Math.max(10, value));
 }
 
-/** How much of the gap between now and usual is left after each hour (Forecaster.gapLeftPerHour, measured on 70 days of 2025):
- *  on the Standard and Ready lines it lasts longer, most of all in the weeks of New Year's, Thanksgiving and Christmas. */
-const gapLeft = (line, big = false) => (line === 'vehicle.general' || line === 'vehicle.ready' ? (big ? 0.92 : 0.85) : 0.8);
+/** How much of the gap between now and usual is left after each hour (Forecaster.gapLeftPerHour, measured on all of 2026): on the
+ *  Standard and Ready lines it lasts longest. `calm`: a line below its usual, which keeps its share of usual instead of the minutes. */
+function gapLeft(line, calm = false) {
+  if (line === 'vehicle.general' || line === 'vehicle.ready') return 0.9;
+  return calm && line.startsWith('pedestrian') ? 0.9 : 0.8;
+}
 
 /**
- * This hour and the next twelve (Forecaster.nextHours): CBP's average for the hour, or the hour it recorded around the same
- * holiday when that is higher, plus what is left of the gap between now and usual. The first is CBP's own number when there is
- * one.
+ * This hour and the next twelve (Forecaster.nextHours): the usual wait for the hour, near a holiday halfway to the hour it recorded
+ * around the same one last time, plus what is left of the gap between now and usual. The first is CBP's own number when there is
+ * one; without one the gap is the best estimate's (`next`: the other crossing of the pair), so they start from the number above them.
  */
-function nextHours({ place, line, hours, live, averages, now, count = 13 }) {
+function nextHours({ place, line, hours, live, averages, now, next, count = 13 }) {
   const base = (time) => {
     const clock = wallClock(time, place.zone), typical = averages.typical(place.id, line, clock);
     if (typical == null) return null;
     const past = averages.holiday(place.id, line, clock);
-    return { clock, typical, past, value: Math.max(typical, past?.minutes ?? typical) };
+    return { clock, typical, past, value: (typical + (past?.minutes ?? typical)) / 2 };
   };
-  const read = reading(live?.lines[line], place.zone, now);
-  const then = hasNumber(read) ? base(read.stamp) : null;
-  const gap = then && { value: read.minutes - then.value, at: read.stamp, left: gapLeft(line, inBigWeek(then.clock)) };
+  const read = reading(live?.lines[line], place.zone, now, place.postsAhead);
+  const start = Math.floor(now / HOUR) * HOUR, points = [], state = (time) => isLineOpen({ hours, read: ofToday(read, place, now), zone: place.zone, time, now });
+  // A number from 9:55 PM is not the wait at 10:10 of a line that closed at 10: "Closed" stands over it above.
+  const closedNow = !isOpen(place.hours, place.zone, new Date(now)) || state(now) === false;
+  const then = hasNumber(read) ? base(read.stamp) : null, lent = !then && next && !closedNow ? estimate({ place, line, live, averages, now, next }) : null;
+  const from = then ?? (lent && base(start)), said = then ? read.minutes : lent?.minutes;
+  const gap = from && { value: said - from.value, at: then ? read.stamp : start };
+  if (gap) {
+    gap.calm = gap.value < 0 && said > 0; // A 0 is no share of anything: CBP posts it now and then for no reason.
+    gap.left = gapLeft(line, gap.calm);
+  }
   let zeros = then?.typical === 0; // A live number in an hour CBP averages at 0: these zeros are "no wait", not a shut lane.
-  const start = Math.floor(now / HOUR) * HOUR, points = [];
   for (let step = 0; step < count; step++) {
     const time = start + step * HOUR, usual = base(time);
     if (!usual) continue;
-    const open = isLineOpen({ hours, read, zone: place.zone, time: Math.max(time, now), now }), saysOpen = open === true;
+    const open = state(Math.max(time, now)), saysOpen = open === true;
     const closed = !isOpen(place.hours, place.zone, new Date(time)) || open === false;
     const after = gap ? time >= gap.at - 30 * MINUTE : false;
     if (after && usual.typical !== 0) zeros = false;
     const vouched = after && zeros;
     const looksShut = !closed && !saysOpen && usual.value === 0 && !vouched && averages.zeroLooksShut(place.id, line, usual.clock);
     const unsure = !saysOpen && !vouched && usual.typical === 0 && usual.value === 0 && averages.ambiguousZero(place.id, line, usual.clock);
-    const carried = after ? gap.value * gap.left ** Math.max(0, (time - gap.at) / HOUR) : 0;
-    const value = Math.max(0, usual.value + carried), blend = Math.max(0, usual.typical + carried);
-    const spread = halfWidth(line, value, Math.max(1, (time - now) / HOUR), inBigWeek(usual.clock));
-    const bottom = usual.past ? Math.min(blend, usual.past.minutes) : value;
-    points.push({ time, minutes: value, low: Math.max(0, bottom - spread), high: value + spread, usual: usual.typical,
-      closed: closed || looksShut, unsure, live: false, holiday: usual.past && usual.past.minutes > usual.typical ? usual.past : null });
+    const carried = after ? (gap.calm ? (usual.value * gap.value) / from.value : gap.value) * gap.left ** Math.max(0, (time - gap.at) / HOUR) : 0;
+    const value = Math.max(0, usual.value + carried);
+    let spread = halfWidth(line, value, Math.max(1, (time - now) / HOUR));
+    if (lent && after) spread = Math.max(spread, Math.min((lent.high - lent.low) / 2, Math.max(10, value))); // Never surer about a later hour than about this one.
+    points.push({ time, minutes: value, low: Math.max(0, value - spread), high: value + spread, usual: usual.typical,
+      closed: closed || looksShut, unsure, live: false, estimated: !!lent && after, exact: step === 0 && !after && !usual.past, holiday: usual.past });
   }
-  // A number from 9:55 PM is not the wait at 10:10 of a line that closed at 10: "Closed" stands over it above.
-  const closedNow = !isOpen(place.hours, place.zone, new Date(now)) || isLineOpen({ hours, read, zone: place.zone, time: now, now }) === false;
   if (!closedNow && hasNumber(read) && points[0]?.time === start) {
-    points[0] = { ...points[0], minutes: read.minutes, low: read.minutes, high: read.minutes, closed: false, unsure: false, live: true, holiday: null };
+    points[0] = { ...points[0], minutes: read.minutes, low: read.minutes, high: read.minutes, closed: false, unsure: false, live: true, exact: true, holiday: null };
   }
   return points;
 }
@@ -484,8 +606,9 @@ function best(points) {
   return open.find((p) => p.minutes <= low + 3);
 }
 
-/** A later hour is an estimate: to the nearest 5 minutes. A reading or an average, as it is. */
-const shown = (point) => (point.live ? Math.round(point.minutes) : Math.round(point.minutes / 5) * 5);
+/** CBP's reading and the usual wait for the hour we are in, as they are: the big number above says the same. A later hour, or an estimate, to
+ *  the nearest 5 minutes. */
+const shown = (point) => (point.exact ? Math.round(point.minutes) : Math.round(point.minutes / 5) * 5);
 const shownRange = (point) => [Math.floor(point.low / 5) * 5, Math.ceil(point.high / 5) * 5];
 
 // MARK: Words shared by every number
@@ -580,10 +703,17 @@ function span([low, high]) {
 
 // MARK: One line at one crossing
 
+/** The other crossing of the pair: where CBP is silent here, what it says there still helps. */
+function beside(place) {
+  const other = places[BESIDE[place.id]];
+  return other ? { place: other, live: state.live[other.port] } : null;
+}
 function lineAt(place, key, now) {
   const own = place.lines?.find((line) => line.key === key && !line.port);
-  return display({ place, line: key, hours: own?.hours ?? null, live: state.live[place.port], averages: place.usual ? state.averages : null, now });
+  return display({ place, line: key, hours: own?.hours ?? null, live: state.live[place.port], averages: place.usual ? state.averages : null, now, next: beside(place) });
 }
+/** Not CBP's number of now: it never looks like one. */
+const guess = (what) => ({ usual: words.usual, best: words.estimated })[what.kind] ?? null;
 /** On foot there is one line at Otay Mesa: whoever picked the Ready Lane on foot sees that one. */
 function shownLine(place, now) {
   if (state.line === 'pedestrian.ready' && lineAt(place, state.line, now).kind === 'absent') return 'pedestrian.general';
@@ -603,17 +733,18 @@ function source(what, zone, now) {
       const values = { time: spoken(what.stamp, zone, true), ago: ago(what.age) };
       return say(what.late ? words.lateFrom : what.age < 2 * MINUTE ? words.from : words.fromAge, values);
     }
+    case 'best': return say(words.estimatedRange, { range: span([what.low, what.high]) });
     case 'usual': return say(words.usualFrom, { day: dayName(now, zone), hour: spoken(now - (now % HOUR), zone) });
     case 'closed': return closedNote(what, zone, now);
     default: return words.noNumber;
   }
 }
 const booths = (what, text = words.booths) => (what.kind === 'live' && what.booths ? (what.booths === 1 ? words.booth : say(text, { n: what.booths })) : null);
-/** A live number against CBP's average for the hour it was read. */
+/** A live number against what is usual at the hour it was read. */
 function versus(place, key, what) {
   if (what.kind !== 'live' || !state.averages || !place.usual) return null;
   const at = wallClock(what.stamp, place.zone), usual = state.averages.typical(place.id, key, at);
-  if (usual == null || (usual === 0 && state.averages.ambiguousZero(place.id, key, at))) return null;
+  if (usual == null || (usual === 0 && state.averages.zeroMayBeShut(place.id, key, at))) return null;
   const gap = Math.round(what.minutes - usual);
   return Math.abs(gap) < 5 ? words.about : say(gap > 0 ? words.over : words.under, { x: duration(Math.abs(gap)) });
 }
@@ -663,14 +794,15 @@ function drawFigure(card, place, key, what, now) {
     });
     else number.append(make('strong', '', what.kind === 'closed' ? words.closed : state.answered || state.failed ? words.noNumberShort : '···'));
   }
-  card.dataset.kind = what.kind;
-  // A usual wait never looks like a live one: its chip says so instead of how long it is.
-  const step = what.kind === 'usual' ? 'usual' : what.kind === 'closed' ? null : level(what.minutes), chip = one('.chip', figure);
+  card.dataset.kind = guess(what) ? 'usual' : what.kind;
+  // A usual or estimated wait never looks like a live one: its chip says so instead of how long it is.
+  const step = guess(what) ? 'usual' : what.kind === 'closed' ? null : level(what.minutes), chip = one('.chip', figure);
   show(chip, step);
-  if (step) { chip.dataset.level = step; put(chip, what.kind === 'usual' ? words.usual : words.levels[step]); }
+  if (step) { chip.dataset.level = step; put(chip, guess(what) ?? words.levels[step]); }
   put(one('.which', figure), words.lines[key]);
   put(one('.source', figure), source(what, place.zone, now));
-  const extra = [versus(place, key, what), booths(what, words.boothsShort)].filter(Boolean).join(' · ');
+  const last = what.kind === 'best' && what.last != null ? say(words.estimatedLast, { x: wait(what.last), time: spoken(what.stamp, place.zone, true) }) : null;
+  const extra = [versus(place, key, what), booths(what, words.boothsShort), last].filter(Boolean).join(' · ');
   put(one('.extra', figure), extra);
   const live = one('.live', card);
   show(live, what.kind === 'live');
@@ -685,10 +817,10 @@ function drawRows(card, place, now) {
     show(row.parentElement, what.kind !== 'absent');
     if (what.kind === 'absent') continue;
     const step = what.kind === 'closed' ? null : level(what.minutes);
-    one('.dot', row).dataset.level = what.kind === 'usual' ? 'unknown' : step ?? 'unknown';
+    one('.dot', row).dataset.level = guess(what) ? 'unknown' : step ?? 'unknown';
     put(one('.wait', row), what.minutes != null ? wait(what.minutes) : what.kind === 'closed' ? words.closed : '–');
     const note = what.kind === 'live' ? [`CBP ${bare(what.stamp, from.zone, true)}`, what.late ? ago(what.age) : null, booths(what)]
-      : what.kind === 'closed' ? [closedNote(what, from.zone, now)] : what.kind === 'usual' ? [words.usual] : [words.noNumber];
+      : what.kind === 'closed' ? [closedNote(what, from.zone, now)] : [guess(what) ?? words.noNumber];
     put(one('.note', row), note.filter(Boolean).join(' · '));
     row.classList.toggle('quiet', what.kind !== 'live');
     if (row.tagName === 'BUTTON') row.setAttribute('aria-pressed', String(key === shownLine(place, now)));
@@ -700,7 +832,7 @@ function drawRows(card, place, now) {
 const charts = new Map();
 function hoursAhead(place, now) {
   const key = shownLine(place, now), own = place.lines.find((line) => line.key === key && !line.port);
-  return { key, points: nextHours({ place, line: key, hours: own?.hours ?? null, live: state.live[place.port], averages: state.averages, now }) };
+  return { key, points: nextHours({ place, line: key, hours: own?.hours ?? null, live: state.live[place.port], averages: state.averages, now, next: beside(place) }) };
 }
 /** Round steps for the scale both charts share. */
 function scale(top) {
@@ -781,7 +913,7 @@ function drawAhead(card, place, points, max, marks) {
   });
   plot.classList.add('ready');
   refreshReadout(card, place);
-  put(one('.how', box), points[0].live ? words.ahead : points[0].closed ? words.aheadClosed : words.aheadUsual);
+  put(one('.how', box), points[0].live ? words.ahead : points[0].closed ? words.aheadClosed : points[0].estimated ? words.aheadEstimated : words.aheadUsual);
   const holiday = points.find((point) => point.holiday)?.holiday;
   const note = one('.holiday', box);
   show(note, holiday);
@@ -813,16 +945,8 @@ function drawWeek(now) {
   if (box.dataset.drawn === stamp) return;
   box.dataset.drawn = stamp;
   const own = place.lines.find((line) => line.key === key && !line.port);
-  const cell = (weekday, hour) => {
-    const value = state.averages.typical(place.id, key, { month: at.month, weekday, hour });
-    const byHours = openByHours(own?.hours ?? null, { weekday, hour, minute: 30 });
-    if (value == null || byHours === false) return { shut: true };
-    const slot = { month: at.month, weekday, hour };
-    if (value === 0 && byHours !== true && state.averages.zeroLooksShut(place.id, key, slot)) return { shut: true };
-    if (value === 0 && byHours !== true && state.averages.ambiguousZero(place.id, key, slot)) return { unsure: true };
-    return { value };
-  };
-  const week = Array.from({ length: 24 }, (_, hour) => Array.from({ length: 7 }, (_, day) => cell(day, hour)));
+  // The week around now, with the numbers of the card and the hours ahead.
+  const week = Array.from({ length: 24 }, (_, hour) => Array.from({ length: 7 }, (_, weekday) => state.averages.hourOfWeek(place.id, key, { ...at, weekday, hour }, own?.hours ?? null)));
   const top = Math.max(30, ...week.flat().map((c) => c.value ?? 0));
   // A date in winter whose hour is the row's: only its name is used.
   const hourName = (hour) => bare(Date.UTC(2027, 0, 5, hour), 'UTC');
@@ -839,7 +963,7 @@ function drawWeek(now) {
     return row;
   }));
   all('thead th[data-day]', box).forEach((th) => th.classList.toggle('today', +th.dataset.day === at.weekday));
-  put(one('.month', box), say(words.weekMonth, { month: format({ month: 'long' }, place.zone).format(now) }));
+  put(one('.month', box), state.averages.lately(place.id, key, at) ? words.weekLately : say(words.weekMonth, { month: format({ month: 'long' }, place.zone).format(now) }));
   // The shortest hour is often at 2 AM, so the shortest between 6 AM and 9 PM is there too.
   const today = week.map((days, hour) => ({ hour, ...days[at.weekday] })).filter((c) => c.value != null);
   const lowest = (list) => list.length && list.reduce((a, b) => (b.value < a.value ? b : a));
@@ -858,12 +982,16 @@ function drawWeek(now) {
 function compare(now) {
   const node = one('#compare');
   if (!node) return;
-  const pair = page.pair.map((id) => ({ place: places[id], what: lineAt(places[id], shownLine(places[id], now), now) }));
+  const pair = page.pair.map((id) => {
+    const place = places[id], key = shownLine(place, now);
+    return { place, key, what: lineAt(place, key, now) };
+  });
   const live = pair.every(({ what }) => what.kind === 'live' && !what.late); // "Right now" needs two numbers of now.
   show(node, live);
   if (!live) return;
-  const [a, b] = pair, gap = a.what.minutes - b.what.minutes, line = words.lines[state.line];
-  put(node, Math.abs(gap) < 5 ? say(words.even, { line }) : say(words.shorter, { line, place: (gap < 0 ? a : b).place.name, x: duration(Math.abs(gap)) }));
+  const [a, b] = pair, tip = between(a.what, b.what), line = words.lines[a.key === b.key ? a.key : 'pedestrian.general'];
+  if (tip.verdict !== 'shorter') return put(node, say(tip.verdict === 'same' ? words.even : words.close, { line }));
+  put(node, say(tip.sure ? words.shorter : words.shorterAbout, { line, place: (tip.first ? a : b).place.name, x: duration(tip.by) }));
 }
 
 /** Both waits at the very top of a phone, before the pictures. */
@@ -873,7 +1001,7 @@ function drawTiles(now) {
     const step = what.kind === 'live' ? level(what.minutes) : null;
     one('.dot', tile).dataset.level = step ?? 'unknown';
     put(one('.wait', tile), what.minutes != null ? wait(what.minutes) : what.kind === 'closed' ? words.closed : state.answered || state.failed ? words.noNumberShort : '···');
-    put(one('.note', tile), what.kind === 'usual' ? words.usual : what.late ? words.late : what.kind === 'closed' ? closedNote(what, places[tile.dataset.port].zone, now) : '');
+    put(one('.note', tile), guess(what) ? guess(what) : what.late ? words.late : what.kind === 'closed' ? closedNote(what, places[tile.dataset.port].zone, now) : '');
     tile.classList.toggle('quiet', what.kind !== 'live');
   }
 }
