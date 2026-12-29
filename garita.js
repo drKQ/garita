@@ -33,6 +33,16 @@ function zonedDate(year, month, day, hour, minute, timeZone) {
   return new Date(result);
 }
 
+/**
+ * When a copy with this time on it was written: null for a time more than two minutes ahead of `now`. The hour that comes twice as the
+ * clocks go back is the later one as soon as it can be; taken for the first, every copy of the second passed for older.
+ */
+function writtenBefore(first, timeZone, now) {
+  const again = first + 3_600_000, latest = now + 120_000;
+  const isTwice = tzOffset(new Date(again), timeZone) === tzOffset(new Date(first), timeZone) - 3_600_000;
+  return isTwice && again <= latest ? again : first <= latest ? first : null;
+}
+
 /** The local calendar date of an instant in `timeZone`. */
 function localDay(date, timeZone) {
   const parts = Object.fromEntries(
@@ -210,7 +220,7 @@ function writtenAt(port, zone, now) {
   if (!match) return null;
   const [month, day, year, hour, minute, second] = match.slice(1).map(Number);
   const written = zonedDate(year, month, day, hour, minute, zone).getTime() + second * 1000;
-  return written <= now + 2 * MINUTE ? written : null;
+  return writtenBefore(written, zone, now);
 }
 
 /** One port of the feed, as little of it as the page needs to remember. */
@@ -538,17 +548,25 @@ function between(a, b) {
 
 /** How far the forecasts missed, 9 times in 10, by hours ahead (Shared/Resources/forecast-error.json, measured on all of 2026). */
 const MISS = {
-  vehicle: [[1, 23], [3, 42], [6, 53], [12, 57], [24, 59]], sentri: [[1, 9], [3, 12], [6, 12], [12, 12]], pedestrian: [[1, 16], [3, 25], [6, 26], [12, 27], [24, 29]],
+  vehicle: [[1, 23], [3, 41], [6, 52], [12, 57], [24, 58]], sentri: [[1, 9], [3, 12], [6, 12], [12, 12]], pedestrian: [[1, 16], [3, 25], [6, 26], [12, 27], [24, 29]],
 };
 function halfWidth(line, value, ahead) {
   return Math.min(along(MISS[line.startsWith('pedestrian') ? 'pedestrian' : line.endsWith('sentri') ? 'sentri' : 'vehicle'], ahead), Math.max(10, value));
 }
 
-/** How much of the gap between now and usual is left after each hour (Forecaster.gapLeftPerHour, measured on all of 2026): on the
- *  Standard and Ready lines it lasts longest. `calm`: a line below its usual, which keeps its share of usual instead of the minutes. */
-function gapLeft(line, calm = false) {
-  if (line === 'vehicle.general' || line === 'vehicle.ready') return 0.9;
-  return calm && line.startsWith('pedestrian') ? 0.9 : 0.8;
+/** How much of the gap between now and usual is left an hour later, by the hour of the day (Forecaster.gapLeftPerHour, measured on 2025
+ *  and 2026): on the Standard and Ready lines it lasts longest, but not at night. A calm evening stays calm; then the line empties and the
+ *  morning's rush starts afresh. `calm`: a line below its usual, which keeps its share of usual instead of the minutes. */
+function gapLeftPerHour(line, calm, hour) {
+  if (line !== 'vehicle.general' && line !== 'vehicle.ready') return calm && line.startsWith('pedestrian') ? 0.9 : 0.8;
+  if (calm) return hour >= 1 && hour < 7 ? 0.8 : hour >= 7 && hour < 14 ? 0.9 : 0.97;
+  return hour >= 4 && hour < 21 ? 0.9 : 0.8;
+}
+/** What is left after `hours` of a gap seen at `hour` o'clock. */
+function gapLeft(line, calm, hour, hours) {
+  let left = 1;
+  for (let step = 0; step < hours; step++) left *= gapLeftPerHour(line, calm, (hour + step) % 24) ** Math.min(1, hours - step);
+  return left;
 }
 
 /**
@@ -572,7 +590,7 @@ function nextHours({ place, line, hours, live, averages, now, next, count = 13 }
   const gap = from && { value: said - from.value, at: then ? read.stamp : start };
   if (gap) {
     gap.calm = gap.value < 0 && said > 0; // A 0 is no share of anything: CBP posts it now and then for no reason.
-    gap.left = gapLeft(line, gap.calm);
+    gap.hour = from.clock.hour;
   }
   let zeros = then?.typical === 0; // A live number in an hour CBP averages at 0: these zeros are "no wait", not a shut lane.
   for (let step = 0; step < count; step++) {
@@ -585,7 +603,7 @@ function nextHours({ place, line, hours, live, averages, now, next, count = 13 }
     const vouched = after && zeros;
     const looksShut = !closed && !saysOpen && usual.value === 0 && !vouched && averages.zeroLooksShut(place.id, line, usual.clock);
     const unsure = !saysOpen && !vouched && usual.typical === 0 && usual.value === 0 && averages.ambiguousZero(place.id, line, usual.clock);
-    const carried = after ? (gap.calm ? (usual.value * gap.value) / from.value : gap.value) * gap.left ** Math.max(0, (time - gap.at) / HOUR) : 0;
+    const carried = after ? (gap.calm ? (usual.value * gap.value) / from.value : gap.value) * gapLeft(line, gap.calm, gap.hour, (time - gap.at) / HOUR) : 0;
     const value = Math.max(0, usual.value + carried);
     let spread = halfWidth(line, value, Math.max(1, (time - now) / HOUR));
     if (lent && after) spread = Math.max(spread, Math.min((lent.high - lent.low) / 2, Math.max(10, value))); // Never surer about a later hour than about this one.
@@ -731,6 +749,8 @@ function source(what, zone, now) {
   switch (what.kind) {
     case 'live': {
       const values = { time: spoken(what.stamp, zone, true), ago: ago(what.age) };
+      // San Ysidro's is often stamped with the coming hour. CBP sends such a number again and again: since when it stands, nobody can say.
+      if (what.stamp > now) return say(words.fromAhead, values);
       return say(what.late ? words.lateFrom : what.age < 2 * MINUTE ? words.from : words.fromAge, values);
     }
     case 'best': return say(words.estimatedRange, { range: span([what.low, what.high]) });
@@ -751,7 +771,8 @@ function versus(place, key, what) {
 
 // MARK: The picture
 
-/** The app's own 3D picture: the light of this hour, as many cars as the wait. On foot, or with no number, no cars are claimed. */
+/** The app's own 3D scene (`PortScene`): the light of this hour, and as many cars as the wait. On foot, or with no number, the picture
+ *  ends at the port's roof: no line is claimed. Two layers, the land behind and the port with its line, shown together or not at all. */
 function paint(card, place, key, what, now) {
   const scene = one('.scene', card);
   if (!scene) return;
@@ -760,50 +781,57 @@ function paint(card, place, key, what, now) {
   const traffic = what.kind === 'closed' ? 'closed' : level(what.minutes);
   const road = key.startsWith('vehicle') && traffic;
   if (!state.answered && !state.failed && !state.slow && what.kind !== 'live') return; // The first answer is a moment away: no picture yet.
-  const name = `port-${place.art}-${sun}-${road ? traffic : 'moderate'}`;
-  const frame = road ? 'road' : 'sky';
-  if (scene.dataset.picture === name + frame) return;
-  scene.dataset.picture = name + frame;
-  const picture = new Image();
-  picture.className = frame;
-  picture.alt = '';
-  picture.decoding = 'async';
-  picture.fetchPriority = card.matches('.port + .port') ? 'low' : 'high'; // On a phone the second one is far below.
-  picture.sizes = road ? '(min-width: 900px) 620px, (max-width: 440px) 360px, 100vw' : '1200px'; // The sky is one part of the picture, drawn larger.
-  picture.srcset = `${page.root}img/${name}-1100.webp 1100w, ${page.root}img/${name}-1760.webp 1760w`;
-  picture.src = `${page.root}img/${name}-1100.webp`;
-  picture.onload = () => {
-    if (scene.dataset.picture !== name + frame) return;
-    one('.pictures', scene).append(picture);
-    requestAnimationFrame(() => requestAnimationFrame(() => picture.classList.add('in')));
-    setTimeout(() => all('.pictures img', scene).filter((img) => img !== picture && img.isConnected).forEach((img) => img.remove()), 900);
-  };
+  const far = `port-${place.art}-${sun}`, near = `${far}-${road ? traffic : 'moderate'}`, frame = road ? 'road' : 'sky';
+  if (scene.dataset.picture === near + frame) return;
+  scene.dataset.picture = near + frame;
+  const view = make('div', `view ${frame}`);
+  const layers = [[far, 'far'], [near, 'near']].map(([name, depth]) => {
+    const picture = make('picture'), modern = make('source'), image = make('img', depth), file = `${page.root}img/${name}`;
+    modern.type = 'image/avif';
+    modern.sizes = '(min-width: 900px) 620px, (max-width: 440px) 360px, 100vw';
+    modern.srcset = `${file}-1080.avif 1080w, ${file}-1440.avif 1440w`;
+    image.alt = '';
+    image.decoding = 'async';
+    image.fetchPriority = card.matches('.port + .port') ? 'low' : 'high'; // On a phone the second one is far below.
+    picture.append(modern, image);
+    view.append(picture);
+    image.src = `${file}-1080.webp`;
+    return image;
+  });
+  Promise.all(layers.map((image) => image.decode().catch(() => { if (!image.naturalWidth) throw new Error('no picture'); }))).then(() => {
+    if (scene.dataset.picture !== near + frame) return;
+    one('.pictures', scene).append(view);
+    requestAnimationFrame(() => requestAnimationFrame(() => view.classList.add('in')));
+    setTimeout(() => { while (view.previousElementSibling) view.previousElementSibling.remove(); }, 900); // Only what lies under it: after quick taps there is a newer one above.
+  }, () => { if (scene.dataset.picture === near + frame) delete scene.dataset.picture; }); // No connection: asked for again at the next look.
 }
 
 function drawFigure(card, place, key, what, now) {
   const figure = one('.figure', card), number = one('.number', figure);
   const parts = what.minutes == null ? null : what.minutes === 0 ? [[words.none, null]] : pieces(what.minutes).map(([n, unit]) => [n, units[unit]]);
-  const text = parts ? JSON.stringify(parts) : what.kind;
-  if (number.dataset.text !== text) {
-    number.dataset.text = text;
+  const text = parts ? JSON.stringify(parts) : what.kind, waiting = what.kind === 'none' && !state.answered && !state.failed;
+  if (number.dataset.text !== text + waiting) {
+    number.dataset.text = text + waiting;
     number.replaceChildren();
     if (parts) parts.forEach(([value, unit], index) => {
       if (index) number.append(' ');
       number.append(make(unit ? 'b' : 'strong', '', String(value)));
       if (unit) number.append('\u202f', make('small', '', unit));
     });
-    else number.append(make('strong', '', what.kind === 'closed' ? words.closed : state.answered || state.failed ? words.noNumberShort : '···'));
+    else number.append(make('strong', '', what.kind === 'closed' ? words.closed : waiting ? '···' : words.noNumberShort));
   }
-  card.dataset.kind = guess(what) ? 'usual' : what.kind;
-  // A usual or estimated wait never looks like a live one: its chip says so instead of how long it is.
+  card.dataset.kind = waiting ? 'waiting' : guess(what) ? 'usual' : what.kind;
+  card.dataset.mode = key.startsWith('vehicle') ? 'car' : 'foot';
+  // How long the wait is, in its color, and against a usual one. A usual or estimated wait never looks like a live one: its chip says so.
   const step = guess(what) ? 'usual' : what.kind === 'closed' ? null : level(what.minutes), chip = one('.chip', figure);
   show(chip, step);
-  if (step) { chip.dataset.level = step; put(chip, guess(what) ?? words.levels[step]); }
+  if (step) { chip.dataset.level = step; put(chip, guess(what) ?? [words.levels[step], versus(place, key, what)].filter(Boolean).join(' · ')); }
   put(one('.which', figure), words.lines[key]);
+  put(one('.booths', figure), booths(what, words.boothsShort) ?? '');
   put(one('.source', figure), source(what, place.zone, now));
   const last = what.kind === 'best' && what.last != null ? say(words.estimatedLast, { x: wait(what.last), time: spoken(what.stamp, place.zone, true) }) : null;
-  const extra = [versus(place, key, what), booths(what, words.boothsShort), last].filter(Boolean).join(' · ');
-  put(one('.extra', figure), extra);
+  show(one('.extra', figure), last);
+  put(one('.extra', figure), last ?? '');
   const live = one('.live', card);
   show(live, what.kind === 'live');
   live.classList.toggle('late', !!what.late);
@@ -873,7 +901,7 @@ function drawAhead(card, place, points, max, marks) {
       const column = make('button', 'hour');
       column.type = 'button';
       column.tabIndex = i ? -1 : 0;
-      column.append(make('i', 'bar'), make('span', 'tick'));
+      column.append(make('span', 'value'), make('i', 'bar'), make('span', 'tick'));
       columns.append(column);
       chart.columns.push(column);
       const pick = () => { chart.picked = i; refreshReadout(card, place); };
@@ -908,7 +936,10 @@ function drawAhead(card, place, points, max, marks) {
     column.style.setProperty('--h', `${empty ? 100 : Math.max(1.5, (minutes / max) * 100)}%`);
     column.style.setProperty('--i', i);
     column.dataset.best = point === found ? words.best : '';
-    put(one('.tick', column), point.live ? words.now : i % 3 === 0 ? bare(point.time, place.zone) : ''); // An average never sits under "Now".
+    column.dataset.level = empty ? '' : level(Math.round(minutes));
+    put(one('.value', column), empty ? '' : minutes === 0 ? '0' : duration(minutes));
+    put(one('.tick', column), point.live ? words.now : bare(point.time, place.zone)); // An average never sits under "Now".
+    one('.tick', column).classList.toggle('minor', !point.live && i % 3 !== 0); // Only every third hour has room on a phone.
     column.setAttribute('aria-label', readout(point, place.zone));
   });
   plot.classList.add('ready');
@@ -937,6 +968,9 @@ function refreshReadout(card, place) {
 
 // MARK: The usual week
 
+/** The waits that have a color of their own in the app (`HeatScale.stops`); any other takes the nearest one's. */
+const HEAT = [10, 18, 25, 32, 44, 55, 67, 85, 102, 120];
+
 function drawWeek(now) {
   const box = one('#week');
   if (!box || !state.averages) return;
@@ -947,7 +981,6 @@ function drawWeek(now) {
   const own = place.lines.find((line) => line.key === key && !line.port);
   // The week around now, with the numbers of the card and the hours ahead.
   const week = Array.from({ length: 24 }, (_, hour) => Array.from({ length: 7 }, (_, weekday) => state.averages.hourOfWeek(place.id, key, { ...at, weekday, hour }, own?.hours ?? null)));
-  const top = Math.max(30, ...week.flat().map((c) => c.value ?? 0));
   // A date in winter whose hour is the row's: only its name is used.
   const hourName = (hour) => bare(Date.UTC(2027, 0, 5, hour), 'UTC');
   one('tbody', box).replaceChildren(...week.map((days, hour) => {
@@ -955,7 +988,7 @@ function drawWeek(now) {
     head.scope = 'row';
     row.append(head, ...days.map((c, day) => {
       const td = make('td', c.shut ? 'shut' : c.unsure ? 'unsure' : '', c.shut ? '×' : c.unsure ? '?' : String(c.value));
-      if (c.value != null) td.dataset.step = Math.round(Math.min(1, c.value / top) * 7);
+      if (c.value != null) td.dataset.heat = HEAT.reduce((a, b) => (Math.abs(b - c.value) < Math.abs(a - c.value) ? b : a));
       else td.title = c.shut ? words.shut : words.unsure;
       if (day === at.weekday && hour === at.hour) { td.classList.add('here'); td.setAttribute('aria-current', 'time'); }
       return td;
@@ -1001,7 +1034,8 @@ function drawTiles(now) {
     const step = what.kind === 'live' ? level(what.minutes) : null;
     one('.dot', tile).dataset.level = step ?? 'unknown';
     put(one('.wait', tile), what.minutes != null ? wait(what.minutes) : what.kind === 'closed' ? words.closed : state.answered || state.failed ? words.noNumberShort : '···');
-    put(one('.note', tile), guess(what) ? guess(what) : what.late ? words.late : what.kind === 'closed' ? closedNote(what, places[tile.dataset.port].zone, now) : '');
+    const { zone } = places[tile.dataset.port];
+    put(one('.note', tile), what.kind === 'best' ? words.estimatedShort : guess(what) ?? (what.kind === 'closed' ? closedNote(what, zone, now) : what.kind !== 'live' ? '' : what.late ? words.late : `CBP ${bare(what.stamp, zone, true)}`));
     tile.classList.toggle('quiet', what.kind !== 'live');
   }
 }
@@ -1103,15 +1137,26 @@ for (const button of all('.share')) button.addEventListener('click', async () =>
   const place = places[button.closest('.port').dataset.port], now = clock();
   const live = LINES.map((key) => ({ key, what: lineAt(place, key, now) })).filter(({ what }) => what.kind === 'live' && !what.late);
   const url = new URL(place.link, document.baseURI).href;
-  const text = live.length ? say(words.shareText, { place: place.name, time: spoken(Math.max(...live.map(({ what }) => what.stamp)), place.zone, true), lines: live.map(({ key, what }) => `${words.lines[key]} ${wait(what.minutes)}`).join(', ') }).replace(/\s/g, ' ') : place.name;
+  // One time for all of them; a line whose number is from another hour has its own beside it (LineShareModel in the app).
+  const time = spoken(Math.max(...live.map(({ what }) => what.stamp)), place.zone, true);
+  const line = ({ key, what }) => { const own = spoken(what.stamp, place.zone, true); return `${words.lines[key]} ${wait(what.minutes)}${own === time ? '' : ` (${own})`}`; };
+  const text = live.length ? say(words.shareText, { place: place.name, time, lines: live.map(line).join(', ') }).replace(/\s/g, ' ') : place.name;
   try {
     if (navigator.share) await navigator.share({ text, url });
     else { await navigator.clipboard.writeText(`${text} ${url}`); const label = one('span', button), before = label.textContent; put(label, words.copied); setTimeout(() => put(label, before), 1800); }
   } catch { /* closed without sharing */ }
 });
 
+// A link to one part of the page ("#week"): the browser jumps there before the hours and the week above it are filled in. Again, then,
+// unless the reader has already moved.
+let unmoved = true;
+for (const move of ['pointerdown', 'wheel', 'keydown']) addEventListener(move, () => { unmoved = false; }, { once: true, passive: true });
+function land() {
+  if (unmoved && location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
+}
+
 draw();
-fetch(`${page.root}${page.usual}`).then((response) => (response.ok ? response.json() : Promise.reject(new Error(response.status)))).then((file) => { state.averages = new Averages(file); draw(); }, () => {});
+fetch(`${page.root}${page.usual}`).then((response) => (response.ok ? response.json() : Promise.reject(new Error(response.status)))).then((file) => { state.averages = new Averages(file); draw(); land(); }, () => {});
 refresh();
 setTimeout(() => { state.slow = !state.answered; draw(); }, 1500); // CBP can take many seconds: the picture of a usual hour until then.
 setInterval(() => { if (document.visibilityState === 'visible') draw(); }, 30_000);

@@ -1,0 +1,442 @@
+{
+ "updated": "2026-12-28",
+ "cameras": [
+  {
+   "id": "caltrans-c214",
+   "crossingID": "09250401",
+   "kind": "snapshot",
+   "side": "us",
+   "title": {
+    "en": "I-5 at Via de San Ysidro",
+    "es": "I-5 en Via de San Ysidro"
+   },
+   "detail": {
+    "en": "The last stretch of I-5 before Mexico.",
+    "es": "El último tramo de la I-5 antes de México."
+   },
+   "url": "https://cwwp2.dot.ca.gov/data/d11/cctv/image/c214sb5viadesanysidro/c214sb5viadesanysidro.jpg",
+   "credit": "Caltrans",
+   "video": "https://wzmedia.dot.ca.gov/D11/C214_SB_5_at_Via_De_San_Ysidro.stream/playlist.m3u8",
+   "southbound": true,
+   "at": [
+    32.55138,
+    -117.04596
+   ]
+  },
+  {
+   "id": "caltrans-c105",
+   "crossingID": "09250401",
+   "kind": "snapshot",
+   "side": "us",
+   "title": {
+    "en": "I-5 at Dairy Mart Road",
+    "es": "I-5 en Dairy Mart Road"
+   },
+   "detail": {
+    "en": "I-5 in both directions, a few minutes from the port.",
+    "es": "La I-5 en ambos sentidos, a unos minutos de la garita."
+   },
+   "url": "https://cwwp2.dot.ca.gov/data/d11/cctv/image/c105i5dairymartroad/c105i5dairymartroad.jpg",
+   "credit": "Caltrans",
+   "video": "https://wzmedia.dot.ca.gov/D11/C105_SB_5_at_Dairy_Mart_Rd.stream/playlist.m3u8",
+   "at": [
+    32.55816,
+    -117.06206
+   ]
+  },
+  {
+   "id": "caltrans-c113",
+   "crossingID": "09250401",
+   "kind": "snapshot",
+   "side": "us",
+   "title": {
+    "en": "I-805 near SR-905",
+    "es": "I-805 cerca de la SR-905"
+   },
+   "detail": {
+    "en": "I-805 in both directions, a few minutes from the port.",
+    "es": "La I-805 en ambos sentidos, a unos minutos de la garita."
+   },
+   "url": "https://cwwp2.dot.ca.gov/data/d11/cctv/image/c113i805justnorthofsr905/c113i805justnorthofsr905.jpg",
+   "credit": "Caltrans",
+   "video": "https://wzmedia.dot.ca.gov/D11/C113_NB_805_JNO_905.stream/playlist.m3u8",
+   "at": [
+    32.57275,
+    -117.03955
+   ]
+  },
+  {
+   "id": "ei-sy",
+   "crossingID": "09250401",
+   "kind": "webpage",
+   "side": "mx",
+   "title": {
+    "en": "The lines in Tijuana",
+    "es": "Las filas en Tijuana"
+   },
+   "detail": {
+    "en": "Ready Lane and SENTRI cameras",
+    "es": "Cámaras de Ready Lane y SENTRI"
+   },
+   "url": "https://www.elimparcial.com/tijuana/site/garitas/#img-garita-san-ysidro-norte:~:text=Ready%20Lane-,Sentri",
+   "credit": "El Imparcial"
+  },
+  {
+   "id": "caltrans-c250",
+   "crossingID": "09250601",
+   "kind": "snapshot",
+   "side": "us",
+   "title": {
+    "en": "Otay port of entry",
+    "es": "Garita de Otay"
+   },
+   "detail": {
+    "en": "On the right, the line into Mexico. On the left, cars that just crossed.",
+    "es": "A la derecha, la fila hacia México. A la izquierda, los carros que acaban de cruzar."
+   },
+   "url": "https://cwwp2.dot.ca.gov/data/d11/cctv/image/c250i905semprevivab/c250i905semprevivab.jpg",
+   "credit": "Caltrans",
+   "video": "https://wzmedia.dot.ca.gov/D11/C250_WB_905_at_Siempre_Viva_bot.stream/playlist.m3u8",
+   "southbound": true,
+   "at": [
+    32.55579,
+    -116.93958
+   ]
+  },
+  {
+   "id": "caltrans-c100",
+   "crossingID": "09250601",
+   "kind": "snapshot",
+   "side": "us",
+   "title": {
+    "en": "SR-905 after the port",
+    "es": "SR-905 tras la garita"
+   },
+   "detail": {
+    "en": "At Siempre Viva Road. The cars coming toward you just crossed.",
+    "es": "En Siempre Viva Road. Los carros que vienen de frente acaban de cruzar."
+   },
+   "url": "https://cwwp2.dot.ca.gov/data/d11/cctv/image/c100i905siemprevivat/c100i905siemprevivat.jpg",
+   "credit": "Caltrans",
+   "video": "https://wzmedia.dot.ca.gov/D11/C100_WB_905_at_Siempre_Viva_bot.stream/playlist.m3u8",
+   "at": [
+    32.55579,
+    -116.93958
+   ]
+  },
+  {
+   "id": "ei-otay",
+   "crossingID": "09250601",
+   "kind": "webpage",
+   "side": "mx",
+   "title": {
+    "en": "The lines in Tijuana",
+    "es": "Las filas en Tijuana"
+   },
+   "detail": {
+    "en": "North and south views of Otay",
+    "es": "Vistas norte y sur de Otay"
+   },
+   "url": "https://www.elimparcial.com/tijuana/site/garitas/#img-garita-otay-mesa:~:text=Vista%20Norte-,Vista%20Sur",
+   "credit": "El Imparcial"
+  },
+  {
+   "id": "caltrans-c430",
+   "crossingID": "09250302",
+   "kind": "snapshot",
+   "side": "us",
+   "title": {
+    "en": "Imperial Avenue at 2nd Street",
+    "es": "Imperial Avenue y calle 2"
+   },
+   "detail": {
+    "en": "The line into Mexicali.",
+    "es": "La fila hacia Mexicali."
+   },
+   "url": "https://cwwp2.dot.ca.gov/data/d11/cctv/image/c430nb111jno2ndst/c430nb111jno2ndst.jpg",
+   "credit": "Caltrans",
+   "southbound": true,
+   "at": [
+    32.66665,
+    -115.49859
+   ]
+  },
+  {
+   "id": "caltrans-c431",
+   "crossingID": "09250302",
+   "kind": "snapshot",
+   "side": "us",
+   "title": {
+    "en": "Imperial Avenue at 7th Street",
+    "es": "Imperial Avenue y calle 7"
+   },
+   "detail": {
+    "en": "The way to the port, five blocks earlier.",
+    "es": "El camino a la garita, cinco cuadras antes."
+   },
+   "url": "https://cwwp2.dot.ca.gov/data/d11/cctv/image/c431nb111jno7thst/c431nb111jno7thst.jpg",
+   "credit": "Caltrans",
+   "southbound": true,
+   "at": [
+    32.67196,
+    -115.49865
+   ]
+  },
+  {
+   "id": "ei-mxl-west",
+   "crossingID": "09250302",
+   "kind": "webpage",
+   "side": "mx",
+   "title": {
+    "en": "The lines in Mexicali",
+    "es": "Las filas en Mexicali"
+   },
+   "detail": {
+    "en": "East and west views of the downtown port",
+    "es": "Vistas este y oeste de la garita del centro"
+   },
+   "url": "https://www.elimparcial.com/mexicali/site/garitas/#img-garita-mexicali-centroe:~:text=Vista%20Este-,Vista%20Oeste",
+   "credit": "El Imparcial"
+  },
+  {
+   "id": "ei-mxl-east",
+   "crossingID": "09250301",
+   "kind": "webpage",
+   "side": "mx",
+   "title": {
+    "en": "The lines in Mexicali",
+    "es": "Las filas en Mexicali"
+   },
+   "detail": {
+    "en": "East and west views of Nuevo Mexicali",
+    "es": "Vistas este y oeste de Nuevo Mexicali"
+   },
+   "url": "https://www.elimparcial.com/mexicali/site/garitas/#img-garita-mexicali-nuevoo:~:text=Vista%20Oeste-,Vista%20Este",
+   "credit": "El Imparcial"
+  },
+  {
+   "id": "sl-az",
+   "crossingID": "08260801",
+   "kind": "webpage",
+   "side": "us",
+   "title": {
+    "en": "Cameras near the port",
+    "es": "Cámaras cerca de la garita"
+   },
+   "detail": {
+    "en": "Live video in San Luis, Arizona",
+    "es": "Video en vivo en San Luis, Arizona"
+   },
+   "url": "https://www.sanluisaz.gov/community/residents/border_wait_cameras.php#:~:text=Camera1",
+   "credit": "City of San Luis"
+  },
+  {
+   "id": "nog-dec",
+   "crossingID": "08260401",
+   "kind": "webpage",
+   "side": "mx",
+   "title": {
+    "en": "The lines in Nogales",
+    "es": "Las filas en Nogales"
+   },
+   "detail": {
+    "en": "Live video from the Sonora side",
+    "es": "Video en vivo del lado de Sonora"
+   },
+   "url": "https://heroicanogales.gob.mx/webcams-garitas#:~:text=C%C3%81MARAS%20EN%20VIVO",
+   "credit": "Ayuntamiento de Nogales"
+  },
+  {
+   "id": "nog-mar",
+   "crossingID": "08260402",
+   "kind": "webpage",
+   "side": "mx",
+   "title": {
+    "en": "The lines in Nogales",
+    "es": "Las filas en Nogales"
+   },
+   "detail": {
+    "en": "Live video from the Sonora side",
+    "es": "Video en vivo del lado de Sonora"
+   },
+   "url": "https://heroicanogales.gob.mx/webcams-garitas#:~:text=Pima%20Norte",
+   "credit": "Ayuntamiento de Nogales"
+  },
+  {
+   "id": "jz-bota",
+   "crossingID": "06240201",
+   "kind": "webpage",
+   "side": "mx",
+   "title": {
+    "en": "The bridge from Juárez",
+    "es": "El puente desde Juárez"
+   },
+   "detail": {
+    "en": "Live video of the line, looking north and south",
+    "es": "Video en vivo de la fila, hacia el norte y hacia el sur"
+   },
+   "url": "https://www.puentesfronterizos.gob.mx/camaras-en-vivo.php#:~:text=Puente%20Internacional%20C%C3%B3rdova%20%2D%20Am%C3%A9ricas%20(Norte)",
+   "credit": "Puentes Fronterizos de Chihuahua"
+  },
+  {
+   "id": "jz-pdn",
+   "crossingID": "06240202",
+   "kind": "webpage",
+   "side": "mx",
+   "title": {
+    "en": "The bridge from Juárez",
+    "es": "El puente desde Juárez"
+   },
+   "detail": {
+    "en": "Live video of the line, looking north and south",
+    "es": "Video en vivo de la fila, hacia el norte y hacia el sur"
+   },
+   "url": "https://www.puentesfronterizos.gob.mx/camaras-en-vivo.php#:~:text=Puente%20Paso%20del%20Norte%20(Vista%20de%20Norte%20a%20Sur)",
+   "credit": "Puentes Fronterizos de Chihuahua"
+  },
+  {
+   "id": "jz-ysl",
+   "crossingID": "06240203",
+   "kind": "webpage",
+   "side": "mx",
+   "title": {
+    "en": "The bridge from Juárez",
+    "es": "El puente desde Juárez"
+   },
+   "detail": {
+    "en": "Live video of the line, looking north and south",
+    "es": "Video en vivo de la fila, hacia el norte y hacia el sur"
+   },
+   "url": "https://www.puentesfronterizos.gob.mx/camaras-en-vivo.php#:~:text=Puente%20Zaragoza%2DYsleta%20(Vista%20de%20Norte%20a%20Sur)",
+   "credit": "Puentes Fronterizos de Chihuahua"
+  },
+  {
+   "id": "jz-tor",
+   "crossingID": "06240401",
+   "kind": "webpage",
+   "side": "mx",
+   "title": {
+    "en": "The bridge from Juárez",
+    "es": "El puente desde Juárez"
+   },
+   "detail": {
+    "en": "Live video of the line, looking north and south",
+    "es": "Video en vivo de la fila, hacia el norte y hacia el sur"
+   },
+   "url": "https://www.puentesfronterizos.gob.mx/camaras-en-vivo.php#:~:text=Puente%20Guadalupe%2DTornillo(Marcelino%20Serna)",
+   "credit": "Puentes Fronterizos de Chihuahua"
+  },
+  {
+   "id": "drt",
+   "crossingID": "07230201",
+   "kind": "webpage",
+   "side": "us",
+   "title": {
+    "en": "Bridge camera",
+    "es": "Cámara del puente"
+   },
+   "detail": {
+    "en": "Live video of the traffic both ways",
+    "es": "Video en vivo del tráfico en ambos sentidos"
+   },
+   "url": "https://www.cityofdelrio.com/government/departments/international-bridge#:~:text=Live%20Stream",
+   "credit": "City of Del Rio"
+  },
+  {
+   "id": "ep-1",
+   "crossingID": "07230301",
+   "kind": "webpage",
+   "side": "us",
+   "title": {
+    "en": "Bridge cameras",
+    "es": "Cámaras del puente"
+   },
+   "detail": {
+    "en": "Live video of Bridge I",
+    "es": "Video en vivo del Puente I"
+   },
+   "url": "https://www.eaglepasstx.gov/310/International-Bridge-I-Cameras#versionHeadLine",
+   "credit": "City of Eagle Pass"
+  },
+  {
+   "id": "ep-2",
+   "crossingID": "07230302",
+   "kind": "webpage",
+   "side": "us",
+   "title": {
+    "en": "Bridge cameras",
+    "es": "Cámaras del puente"
+   },
+   "detail": {
+    "en": "Live video of Bridge II",
+    "es": "Video en vivo del Puente II"
+   },
+   "url": "https://www.eaglepasstx.gov/335/International-Bridge-2-Cameras#versionHeadLine",
+   "credit": "City of Eagle Pass"
+  },
+  {
+   "id": "la-1",
+   "crossingID": "07230401",
+   "kind": "webpage",
+   "side": "us",
+   "title": {
+    "en": "Bridge cameras",
+    "es": "Cámaras del puente"
+   },
+   "detail": {
+    "en": "Pictures from both sides of the bridge",
+    "es": "Imágenes de ambos lados del puente"
+   },
+   "url": "https://www.cityoflaredo.com/departments/bridge-system/bridge-cameras#:~:text=INTERNATIONAL%20BRIDGE%20I",
+   "credit": "City of Laredo"
+  },
+  {
+   "id": "la-2",
+   "crossingID": "07230402",
+   "kind": "webpage",
+   "side": "us",
+   "title": {
+    "en": "Bridge cameras",
+    "es": "Cámaras del puente"
+   },
+   "detail": {
+    "en": "Pictures from both sides of the bridge",
+    "es": "Imágenes de ambos lados del puente"
+   },
+   "url": "https://www.cityoflaredo.com/departments/bridge-system/bridge-cameras#:~:text=INTERNATIONAL%20BRIDGE%20II",
+   "credit": "City of Laredo"
+  },
+  {
+   "id": "la-3",
+   "crossingID": "07230403",
+   "kind": "webpage",
+   "side": "us",
+   "title": {
+    "en": "Bridge cameras",
+    "es": "Cámaras del puente"
+   },
+   "detail": {
+    "en": "Pictures from both sides of the bridge",
+    "es": "Imágenes de ambos lados del puente"
+   },
+   "url": "https://www.cityoflaredo.com/departments/bridge-system/bridge-cameras#:~:text=INTERNATIONAL%20BRIDGE%20III",
+   "credit": "City of Laredo"
+  },
+  {
+   "id": "pharr",
+   "crossingID": "07230502",
+   "kind": "webpage",
+   "side": "us",
+   "title": {
+    "en": "Bridge camera",
+    "es": "Cámara del puente"
+   },
+   "detail": {
+    "en": "Live video of the bridge",
+    "es": "Video en vivo del puente"
+   },
+   "url": "https://bridge.pharr-tx.gov/live-bridge-camera/",
+   "credit": "City of Pharr"
+  }
+ ]
+}
